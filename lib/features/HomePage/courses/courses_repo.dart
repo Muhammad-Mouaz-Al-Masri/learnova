@@ -1,0 +1,54 @@
+// lib/features/HomePage/courses/courses_repo.dart
+
+import 'package:dio/dio.dart';
+import 'package:learnova/Models/courses/course.dart';
+import 'package:learnova/Models/courses/course_response.dart';
+import 'package:learnova/Models/courses/single_course.dart';
+import 'package:learnova/core/network/api_services.dart';
+
+class CoursesRepo {
+  final ApiServices apiServices = ApiServices();
+
+  Future<CourseResponse> getAllCourses() async {
+    try {
+      final result = await apiServices.get('student/courses');
+
+      Map<String, dynamic> jsonMap;
+      if (result is Response) {
+        jsonMap = result.data as Map<String, dynamic>;
+      } else if (result is Map<String, dynamic>) {
+        jsonMap = result;
+      } else {
+        throw Exception('Unexpected response type: ${result.runtimeType}');
+      }
+
+      final response = CourseResponse.fromJson(jsonMap);
+      print('✅ Success: ${response.data.length} courses fetched');
+      return response;
+    } catch (e) {
+      print('❌ Error in CoursesRepo.getAllCourses: $e');
+      rethrow;
+    }
+  }
+
+  Future<CourseResponse> getCoursesByCategory(int categoryId) async {
+    final result = await apiServices.get(
+      'student/courses/category/$categoryId',
+    );
+    final jsonMap = (result is Response)
+        ? result.data as Map<String, dynamic>
+        : result as Map<String, dynamic>;
+    return CourseResponse.fromJson(jsonMap);
+  }
+
+  Future<Course> getCourseById(int id) async {
+    final result = await apiServices.get('student/courses/$id');
+    final jsonMap = (result is Response)
+        ? result.data as Map<String, dynamic>
+        : result as Map<String, dynamic>;
+    final response = SingleCourseResponse.fromJson(jsonMap);
+    print(response.course.title);
+    print(response.course.teacher);
+    return response.course;
+  }
+}

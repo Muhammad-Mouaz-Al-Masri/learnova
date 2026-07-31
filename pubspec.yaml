@@ -39,7 +39,21 @@ dependencies:
   introduction_screen: ^4.0.0
   audioplayers: ^6.6.0
   media_query_preview: ^0.1.0
-
+  provider: ^6.1.5+1
+  json_annotation: ^4.12.0
+  dio: ^5.9.2
+  web_socket_channel: ^3.0.3
+  crop_your_image: ^2.0.0
+  image_picker: ^1.2.2
+  shared_preferences: ^2.5.5
+  pusher_channels_flutter: ^2.6.0
+  google_generative_ai: ^0.4.7
+  better_player_plus: ^1.1.5
+  video_player: ^2.11.1
+  dio_cookie_manager: ^3.5.0
+  cookie_jar: ^4.0.9
+  path_provider: ^2.1.6
+  
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -50,6 +64,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  json_serializable: ^6.14.0
+  build_runner: ^2.15.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

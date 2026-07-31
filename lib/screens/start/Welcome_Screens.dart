@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:introduction_screen/introduction_screen.dart';
+import 'package:learnova/screens/Auth/signup_screen.dart';
 import 'package:learnova/theme/theme.dart';
 import 'package:lottie/lottie.dart';
 import 'package:shimmer/shimmer.dart';
@@ -14,9 +15,19 @@ class WelcomeScreens extends StatelessWidget {
 
     return IntroductionScreen(
       bodyPadding: EdgeInsets.only(top: height / 3.5),
-      showSkipButton: false,
+      showSkipButton: true,
+      onSkip: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => SignUpScreen()),
+      ),
+      skip: Text('skip'),
       showNextButton: false,
-      showDoneButton: false,
+      showDoneButton: true,
+      onDone: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => SignUpScreen()),
+      ),
+      done: Text('Done'),
       pages: [
         PageViewModel(
           titleWidget: Shimmer.fromColors(

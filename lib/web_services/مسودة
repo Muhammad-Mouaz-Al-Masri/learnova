@@ -1,0 +1,96 @@
+import 'dart:convert';
+import 'package:http/http.dart' as http; // حزمة HTTP لعمل طلب التوثيق الصامت
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+class ReverbNotificationService {
+  WebSocketChannel? _channel;
+  String? _socketId; // سنخزن فيه معرف الاتصال الفريد الذي يعطيه السيرفر لنا فور الاتصال
+  
+  final String baseUrl = "http://10.0.2.2"; // عنوان سيرفر الـ API (استخدم 10.0.2.2 للأندرويد)
+  final String wsUrl = "ws://10.0.2.2:8080/app/my-reverb-key?protocol=7&client=js&version=8.4.0"; 
+  final String userToken = "ضع_هنا_توكن_المستخدم_المسجل";
+
+  // 1. الاتصال الأولي بالـ WebSocket
+  void connect(int userId) {
+    _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
+    
+    _channel?.stream.listen(
+      (event) => _onEvent(event, userId),
+      onError: (error) => print("خطأ: $error"),
+      onDone: () => print("تم إغلاق الاتصال"),
+    );
+  }
+
+  // 2. معالجة الأحداث القادمة
+  void _onEvent(dynamic event, int userId) async {
+    if (event is! String) return;
+
+    try {
+      final Map<String, dynamic> decoded = jsonDecode(event);
+      final String eventName = decoded['event'] ?? '';
+
+      // 🚨 الساينتاكس الصعب 1: الحصول على الـ Socket ID فور الاتصال
+      if (eventName == 'pusher:connection_established') {
+        final data = jsonDecode(decoded['data']);
+        _socketId = data['socket_id']; // هذا المعرف ضروري جداً لعملية الـ Auth
+        
+        // بمجرد الحصول على الـ socketId، نقوم بالتوثيق الصامت ثم الاشتراك تلقائياً
+        _authenticateAndSubscribe(userId);
+      }
+
+      // استماع لحدث الإشعارات الذي حدده الباك إند
+      if (eventName == 'GeneralNotification') {
+        final dataPayload = decoded['data'];
+        final Map<String, dynamic> notificationData = dataPayload is String 
+            ? jsonDecode(dataPayload) 
+            : dataPayload;
+            
+        print("وصل إشعار جديد: ${notificationData['title']}");
+      }
+    } catch (e) {
+      print("خطأ أثناء تفكيك البيانات: $e");
+    }
+  }
+
+  // 3. الساينتاكس الصعب 2: دالة التوثيق الصامت عبر الـ HTTP والاشتراك عبر الـ WS
+  Future<void> _authenticateAndSubscribe(int userId) async {
+    final channelName = "private-App.Models.User.$userId";
+
+    if (_socketId == null) return;
+
+    try {
+      // إرسال طلب التوثيق إلى السيرفر كمطالب الباك إند (/broadcasting/auth)
+      final response = await http.post(
+        Uri.parse("$baseUrl/broadcasting/auth"),
+        headers: {
+          "Authorization": "Bearer $userToken",
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: {
+          "socket_id": _socketId!,
+          "channel_name": channelName,
+        },
+      );
+
+      if (response.statusCode == 200) {
+        final authData = jsonDecode(response.body);
+        final String authSignature = authData['auth']; // التوقيع المشفر من السيرفر
+
+        // إرسال رسالة الاشتراك النهائية عبر الـ WebSocket
+        final subscribePayload = {
+          "event": "pusher:subscribe",
+          "data": {
+            "auth": authSignature,
+            "channel": channelName
+          }
+        };
+        _channel?.sink.add(jsonEncode(subscribePayload));
+        print("تم التوثيق والاشتراك في القناة الخاصة بنجاح! 🚀");
+      } else {
+        print("فشل التوثيق من السيرفر: ${response.body}");
+      }
+    } catch (e) {
+      print("خطأ في طلب التوثيق: $e");
+    }
+  }
+}
