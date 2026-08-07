@@ -4,7 +4,7 @@ import 'package:learnova/screens/Home/home_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/oto_screen_state.dart';
 import 'package:learnova/state_mangment/Auth/signup_screen_state.dart';
-import 'package:learnova/state_mangment/home_screen_state.dart';
+import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:provider/provider.dart';
 
 class OtpScreen extends StatelessWidget {

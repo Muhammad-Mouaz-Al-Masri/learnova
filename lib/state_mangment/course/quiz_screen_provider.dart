@@ -7,15 +7,17 @@ class QuizScreenProvider extends ChangeNotifier {
   final int quizId;
   List<QuestionModel> _questions = [];
   int _currentIndex = 0;
-  int? _selectedAnswerIndex; // index of selected answer within current question's answers
+  int?
+  _selectedAnswerIndex; // index of selected answer within current question's answers
   bool _isLoading = true;
   String? _error;
   int _score = 0; // track correct answers
   Timer? _timer;
   Duration _remainingTime = Duration(minutes: 15); // default timer
   bool _isSubmitted = false;
+  final int courseId;
 
-  QuizScreenProvider({required this.quizId}) {
+  QuizScreenProvider({required this.quizId, required this.courseId}) {
     _loadQuestions();
     _startTimer();
   }
@@ -23,7 +25,8 @@ class QuizScreenProvider extends ChangeNotifier {
   List<QuestionModel> get questions => _questions;
   int get currentQuestionIndex => _currentIndex;
   int get totalQuestions => _questions.length;
-  double get progress => totalQuestions > 0 ? (_currentIndex + 1) / totalQuestions : 0;
+  double get progress =>
+      totalQuestions > 0 ? (_currentIndex + 1) / totalQuestions : 0;
   int? get selectedAnswerIndex => _selectedAnswerIndex;
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -34,7 +37,7 @@ class QuizScreenProvider extends ChangeNotifier {
 
   Future<void> _loadQuestions() async {
     try {
-      _questions = await QuestionRepo().getQuestionsByQuizId(quizId);
+      _questions = await QuestionRepo().getQuestionsByQuizId(quizId, courseId);
       _isLoading = false;
       notifyListeners();
     } catch (e) {

@@ -4,7 +4,7 @@ import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/screens/Home/home_screen.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
-import 'package:learnova/state_mangment/home_screen_state.dart';
+import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
 

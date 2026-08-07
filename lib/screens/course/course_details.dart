@@ -1,3 +1,4 @@
+// lib/screens/course/course_details.dart
 import 'package:flutter/material.dart';
 import 'package:learnova/Models/courses/lesson_model.dart';
 import 'package:learnova/Models/courses/section_model.dart';
@@ -8,7 +9,9 @@ import 'package:learnova/state_mangment/course/course_details_provider.dart';
 import 'package:provider/provider.dart';
 
 class CourseDetailsScreen extends StatelessWidget {
-  const CourseDetailsScreen({super.key});
+  final int courseId;
+
+  const CourseDetailsScreen({super.key, required this.courseId});
 
   static const Color primaryPurple = Color(0xFF6C28E7);
   static const Color lightBg = Color(0xFFFAF7FF);
@@ -16,7 +19,7 @@ class CourseDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => CourseDetailsProvider(courseId: 1), // افتراضي، يمكن تمريره
+      create: (_) => CourseDetailsProvider(courseId: courseId),
       child: Consumer<CourseDetailsProvider>(
         builder: (context, provider, child) {
           if (provider.isLoading) {
@@ -34,7 +37,6 @@ class CourseDetailsScreen extends StatelessWidget {
             return const Scaffold(body: Center(child: Text('No course data')));
           }
 
-          // الآن course متاح في كل مكان داخل هذا الـ builder
           return Scaffold(
             backgroundColor: lightBg,
             appBar: AppBar(
@@ -53,25 +55,6 @@ class CourseDetailsScreen extends StatelessWidget {
                 ),
               ),
               actions: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: primaryPurple,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    child: const Text(
-                      'Enroll Now',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ),
                 IconButton(
                   icon: const Icon(Icons.star_border, color: primaryPurple),
                   onPressed: () {
@@ -91,7 +74,7 @@ class CourseDetailsScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // صورة الكورس
+                  // صورة الكورس (مع معالجة خطأ التحميل)
                   Stack(
                     children: [
                       Container(
@@ -99,14 +82,18 @@ class CourseDetailsScreen extends StatelessWidget {
                         width: double.infinity,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(24),
-                          image: DecorationImage(
-                            image: NetworkImage(
-                              course.teacher.avatarUrl.isNotEmpty
-                                  ? course.teacher.avatarUrl
-                                  : 'https://via.placeholder.com/640x480',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
+                          color: Colors.grey[300],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(24),
+                          child: course.teacher.avatarUrl.isNotEmpty
+                              ? Image.network(
+                                  course.teacher.avatarUrl,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (context, error, stackTrace) =>
+                                      const Icon(Icons.image, size: 80),
+                                )
+                              : const Icon(Icons.image, size: 80),
                         ),
                       ),
                       Positioned(
@@ -135,7 +122,7 @@ class CourseDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
 
-                  // العنوان والمدرس
+                  // العنوان
                   Text(
                     course.title,
                     style: const TextStyle(
@@ -146,15 +133,18 @@ class CourseDetailsScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
+
+                  // المدرس + Enrolled (بدون onBackgroundImageError)
                   Row(
                     children: [
                       CircleAvatar(
                         radius: 18,
-                        backgroundImage: NetworkImage(
-                          course.teacher.avatarUrl.isNotEmpty
-                              ? course.teacher.avatarUrl
-                              : 'https://via.placeholder.com/150',
-                        ),
+                        backgroundImage: course.teacher.avatarUrl.isNotEmpty
+                            ? NetworkImage(course.teacher.avatarUrl)
+                            : null,
+                        child: course.teacher.avatarUrl.isEmpty
+                            ? const Icon(Icons.person)
+                            : null,
                       ),
                       const SizedBox(width: 8),
                       Text(
@@ -164,7 +154,7 @@ class CourseDetailsScreen extends StatelessWidget {
                           color: Colors.grey,
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const Spacer(),
                       const Text('•', style: TextStyle(color: Colors.grey)),
                       const SizedBox(width: 8),
                       const Text(
@@ -178,9 +168,9 @@ class CourseDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
 
-                  // السعر وزر الاشتراك
+                  // السعر + زر Enroll Now
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,6 +280,17 @@ class CourseDetailsScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
+
+                  // عرض الأقسام أو رسالة عند الغياب
+                  if (provider.sections.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'No sections available for this course yet.',
+                        style: TextStyle(color: Colors.grey),
+                      ),
+                    ),
+
                   ListView.separated(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
@@ -342,7 +343,7 @@ class CourseDetailsScreen extends StatelessWidget {
     );
   }
 
-  // باقي الدوال المساعدة تبقى كما هي (لم تتغير)
+  // الدوال المساعدة
   Widget _buildStatCard(IconData icon, String title, String subtitle) {
     return Container(
       padding: const EdgeInsets.all(16),
@@ -452,6 +453,7 @@ class CourseDetailsScreen extends StatelessWidget {
                   builder: (_) => QuizListScreen(
                     sectionId: section.id,
                     sectionTitle: section.title,
+                    courseId: courseId,
                   ),
                 ),
               );
@@ -493,10 +495,10 @@ class CourseDetailsScreen extends StatelessWidget {
             context,
             MaterialPageRoute(
               builder: (_) => VideoScreen(
-                contentId: videoContent.id, // ✅ أضف هذا
+                contentId: videoContent.id,
                 playbackUrl: videoContent.playbackUrl!,
                 lessonTitle: lesson.title,
-                lessonId: lesson.id, // تمرير lessonId
+                lessonId: lesson.id,
               ),
             ),
           );

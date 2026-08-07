@@ -9,7 +9,7 @@ class HomeScreenState extends ChangeNotifier {
   final TextEditingController searchController = TextEditingController();
 
   int selectedCategoryIndex = 0; // 0 = All
-  int currentNavIndex = 0;
+  int currentNavIndex = 0; // شريط التنقل السفلي
 
   bool fetchingCourses = false;
   List<Course>? courses;
@@ -18,92 +18,105 @@ class HomeScreenState extends ChangeNotifier {
   bool fetchingCategories = false;
   List<Category>? categories;
 
-  // --- دوال الفئات ---
+  // متغير للتأكد من اكتمال التحميل الأولي
+  bool _initialized = false;
+  bool get initialized => _initialized;
+
+  bool _showCertificates = false;
+  bool get showCertificates => _showCertificates;
+
+  // ---------- الفئات ----------
   Future<void> fetchAllCategories() async {
-    CategoriesRepo repo = CategoriesRepo();
+    final repo = CategoriesRepo();
+    fetchingCategories = true;
+    notifyListeners();
     try {
-      fetchingCategories = true;
-      notifyListeners();
-      CategoryResponse response = await repo.getAllCategories();
+      final response = await repo.getAllCategories();
       categories = response.data;
-      fetchingCategories = false;
-      notifyListeners();
     } catch (error) {
-      print("Error fetching categories: $error");
-      fetchingCategories = false;
+      debugPrint("Error fetching categories: $error");
       categories = [];
+    } finally {
+      fetchingCategories = false;
       notifyListeners();
     }
   }
 
-  // --- دوال الكورسات ---
+  // ---------- الكورسات ----------
   Future<void> fetchAllCourses() async {
-    CoursesRepo repo = CoursesRepo();
+    final repo = CoursesRepo();
+    fetchingCourses = true;
+    coursesError = null;
+    notifyListeners();
     try {
-      fetchingCourses = true;
-      coursesError = null;
-      notifyListeners();
-      CourseResponse response = await repo.getAllCourses();
+      final response = await repo.getAllCourses();
       courses = response.data;
-      fetchingCourses = false;
-      notifyListeners();
     } catch (error) {
-      print('❌ خطأ في جلب الكورسات: $error');
-      fetchingCourses = false;
+      debugPrint('❌ خطأ في جلب الكورسات: $error');
       coursesError = error.toString();
       courses = [];
+    } finally {
+      fetchingCourses = false;
       notifyListeners();
     }
   }
 
-  // ✅ عند النقر على شريحة فئة
+  // ---------- تغيير التصنيف ----------
   void setCategory(int index) {
-    if (selectedCategoryIndex == index) return; // لا داعي لإعادة التحميل
+    if (selectedCategoryIndex == index) return;
     selectedCategoryIndex = index;
     notifyListeners();
     _loadCoursesForCurrentCategory();
   }
 
-  // ✅ جلب الكورسات حسب التصنيف الحالي
   Future<void> _loadCoursesForCurrentCategory() async {
-    final CoursesRepo repo = CoursesRepo();
+    final repo = CoursesRepo();
+    fetchingCourses = true;
+    coursesError = null;
+    notifyListeners();
     try {
-      fetchingCourses = true;
-      coursesError = null;
-      notifyListeners();
-
       CourseResponse response;
       if (selectedCategoryIndex == 0 ||
           categories == null ||
           categories!.isEmpty) {
-        // "All" أو لا توجد فئات بعد
         response = await repo.getAllCourses();
       } else {
         final categoryId = categories![selectedCategoryIndex].id;
         response = await repo.getCoursesByCategory(categoryId);
       }
-
       courses = response.data;
-      fetchingCourses = false;
-      notifyListeners();
     } catch (error) {
-      print('❌ خطأ في جلب الكورسات للتصنيف: $error');
-      fetchingCourses = false;
+      debugPrint('❌ خطأ في جلب الكورسات للتصنيف: $error');
       coursesError = error.toString();
       courses = [];
+    } finally {
+      fetchingCourses = false;
       notifyListeners();
     }
   }
 
-  // ✅ التحميل الأولي: فئات ثم كورسات (تُستدعى مرة واحدة)
+  // ---------- التحميل الأولي (يُستدعى مرة واحدة) ----------
   Future<void> initialLoad() async {
+    if (_initialized) return; // تجنب التحميل المتكرر
     await fetchAllCategories();
     await _loadCoursesForCurrentCategory();
+    _initialized = true;
+    notifyListeners();
   }
 
-  // --- شريط التنقل السفلي ---
+  // ---------- شريط التنقل السفلي ----------
   void setNavIndex(int index) {
-    currentNavIndex = index;
+    if (index == 2) {
+      _showCertificates = true;
+    } else {
+      _showCertificates = false;
+      currentNavIndex = index;
+    }
+    notifyListeners();
+  }
+
+  void backToHome() {
+    _showCertificates = false;
     notifyListeners();
   }
 

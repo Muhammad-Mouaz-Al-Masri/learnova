@@ -5,7 +5,7 @@ import 'package:learnova/screens/Home/home_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/Auth/signup_screen_state.dart';
-import 'package:learnova/state_mangment/home_screen_state.dart';
+import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:learnova/theme/theme.dart';
 import 'package:provider/provider.dart';
 import 'package:crop_your_image/crop_your_image.dart';

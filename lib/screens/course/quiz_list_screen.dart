@@ -6,11 +6,13 @@ import 'package:learnova/screens/course/quiz_screen.dart';
 class QuizListScreen extends StatefulWidget {
   final int sectionId;
   final String sectionTitle;
+  final int courseId; // ✅ أضف هذا
 
   const QuizListScreen({
     super.key,
     required this.sectionId,
     required this.sectionTitle,
+    required this.courseId, // ✅
   });
 
   @override
@@ -111,8 +113,11 @@ class _QuizListScreenState extends State<QuizListScreen> {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) =>
-                            QuizScreen(quizId: quiz.id, quizTitle: quiz.title),
+                        builder: (_) => QuizScreen(
+                          quizId: quiz.id,
+                          quizTitle: quiz.title,
+                          courseId: widget.courseId, // ✅ مرر courseId
+                        ),
                       ),
                     );
                   },

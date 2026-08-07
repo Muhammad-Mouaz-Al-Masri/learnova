@@ -51,4 +51,34 @@ class CoursesRepo {
     print(response.course.teacher);
     return response.course;
   }
+
+  // في CoursesRepo
+  // في ملف courses_repo.dart
+  Future<CourseResponse> getFilteredCourses(
+    Map<String, dynamic> filters,
+  ) async {
+    // بناء query string يدويًا لأن Dio لا يحول القوائم تلقائيًا إلى صيغة []
+    final queryString = StringBuffer();
+    filters.forEach((key, value) {
+      if (value is List) {
+        for (final item in value) {
+          queryString.write(
+            '${Uri.encodeComponent(key)}[]=${Uri.encodeComponent(item.toString())}&',
+          );
+        }
+      } else {
+        queryString.write(
+          '${Uri.encodeComponent(key)}=${Uri.encodeComponent(value.toString())}&',
+        );
+      }
+    });
+    // حذف آخر &
+    final query = queryString.toString();
+    final cleanQuery = query.endsWith('&')
+        ? query.substring(0, query.length - 1)
+        : query;
+
+    final result = await apiServices.get('student/courses?$cleanQuery');
+    return CourseResponse.fromJson(result);
+  }
 }
