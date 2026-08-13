@@ -3,6 +3,7 @@ import 'package:learnova/screens/start/splash_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/signup_screen_state.dart';
 import 'package:learnova/state_mangment/course/download_manager_provider.dart';
+import 'package:learnova/state_mangment/theme_provider.dart';
 import 'package:learnova/theme/theme.dart';
 import 'package:provider/provider.dart';
 /*
@@ -1152,10 +1153,22 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => SignUpScreenState()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => DownloadManagerProvider()),
+        ChangeNotifierProvider(
+          create: (_) => ThemeProvider(),
+        ), // ✅ إضافة مزود الثيم
       ],
-      child: MaterialApp(
-        home: Scaffold(body: SplashScreen()),
-        theme: AppTheme.lightTheme,
+      child: Consumer<ThemeProvider>(
+        // ✅ إعادة بناء MaterialApp عند تغيير الثيم
+        builder: (context, themeProvider, child) {
+          return MaterialApp(
+            home: const Scaffold(body: SplashScreen()),
+            theme: AppTheme.lightTheme,
+            darkTheme: AppTheme.darkTheme, // ✅ إضافة الثيم الداكن
+            themeMode: themeProvider.isDarkMode
+                ? ThemeMode.dark
+                : ThemeMode.light, // ✅ تبديل الوضع
+          );
+        },
       ),
     );
   }

@@ -1,13 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:learnova/screens/Home/profile_screen.dart';
+import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:learnova/Models/Home_page/categorie.dart';
-import 'package:learnova/Models/courses/course.dart';
-import 'package:learnova/Models/courses/course_response.dart';
-import 'package:learnova/features/HomePage/categories/categories_repo.dart';
-import 'package:learnova/features/HomePage/courses/courses_repo.dart';
 import 'package:learnova/screens/AI/ai.dart';
 import 'package:learnova/screens/Home/certificates_screen.dart';
 import 'package:learnova/screens/Home/filter_results_screen.dart';
@@ -22,7 +18,6 @@ import 'package:learnova/state_mangment/home_page/filter_results_provider.dart';
 import 'package:learnova/widgets/course_card.dart';
 import 'package:learnova/theme/theme.dart';
 
-// 3. تعريف كلاس الـ UI
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -31,17 +26,23 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  // تم حذف initState لتجنب مشكلة الـ context
-
   @override
   Widget build(BuildContext context) {
+    // ✅ الحصول على ألوان الثيم الحالية
+    final theme = Theme.of(context);
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    final appBarBackground =
+        theme.appBarTheme.backgroundColor ?? backgroundColor;
+
     return ChangeNotifierProvider(
-      // تم إضافة ..initialLoad() هنا
       create: (_) => HomeScreenState()..initialLoad(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFFBFBFF),
+        backgroundColor: backgroundColor, // ✅ خلفية ديناميكية
         appBar: AppBar(
-          backgroundColor: const Color(0xFFFBFBFF),
+          backgroundColor: appBarBackground, // ✅ خلفية شريط علوي ديناميكية
           elevation: 0,
           titleSpacing: 0,
           leading: Padding(
@@ -85,7 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 IconButton(
                   icon: Icon(
                     Icons.notifications_none_outlined,
-                    color: Colors.black,
+                    color: textColor, // ✅ أيقونة ديناميكية
                     size: 26,
                   ),
                   onPressed: () {},
@@ -108,33 +109,47 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         body: Consumer<HomeScreenState>(
           builder: (context, state, child) {
-            // 1. إذا كانت الفئات لا تزال قيد التحميل أو null ← مؤشر تحميل
             if (!state.initialized) {
               return const Center(child: CircularProgressIndicator());
             }
 
-            // 2. تم تحميل الفئات ← عرض الواجهة الكاملة
             return SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 16),
-                  const NameSection(),
+                  const NameSection(), // ⚠️ يجب تعديل هذا الملف أيضاً بنفس الطريقة
                   const SizedBox(height: 20),
-                  _buildSearchBar(state),
-                  const SizedBox(height: 24),
-                  _buildCategoryChips(state),
-                  const SizedBox(height: 24),
-                  _buildSectionHeader('Recommended for you', 'Explore more'),
-                  const SizedBox(height: 16),
-                  _buildRecommendedList(
+                  _buildSearchBar(
                     state,
-                  ), // هنا يظهر مؤشر تحميل خاص بالكورسات
+                    cardColor,
+                    textColor,
+                    secondaryTextColor,
+                  ),
                   const SizedBox(height: 24),
-                  _buildSectionHeader('Popular courses', null),
+                  _buildCategoryChips(
+                    state,
+                    cardColor,
+                    textColor,
+                    secondaryTextColor,
+                  ),
+                  const SizedBox(height: 24),
+                  _buildSectionHeader(
+                    'Recommended for you',
+                    'Explore more',
+                    textColor,
+                  ),
                   const SizedBox(height: 16),
-                  _buildPopularCourseCard(),
+                  _buildRecommendedList(state),
+                  const SizedBox(height: 24),
+                  _buildSectionHeader('Popular courses', null, textColor),
+                  const SizedBox(height: 16),
+                  _buildPopularCourseCard(
+                    cardColor,
+                    textColor,
+                    secondaryTextColor,
+                  ),
                   const SizedBox(height: 40),
                 ],
               ),
@@ -159,18 +174,31 @@ class _HomeScreenState extends State<HomeScreen> {
               currentIndex: state.currentNavIndex,
               onTap: (index) {
                 if (index == 2) {
-                  // شهادة
                   Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) => const CertificatesScreen(),
                     ),
                   );
+                }
+
+                if (index == 3) {
+                  final auth = context.read<AuthProvider>();
+                  print(auth.userModel.id);
+                  print(auth.userModel.id);
+                  print(auth.userModel.id);
+                  print(auth.userModel.id);
+
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  );
                 } else {
                   state.setNavIndex(index);
                 }
               },
               type: BottomNavigationBarType.fixed,
+              backgroundColor: backgroundColor, // ✅ خلفية شريط التنقل
               selectedItemColor: AppTheme.primaryColor,
               unselectedItemColor: Colors.grey.shade400,
               showUnselectedLabels: true,
@@ -205,13 +233,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ---------- شريط البحث + زر الفلترة ----------
-  Widget _buildSearchBar(HomeScreenState state) {
+  Widget _buildSearchBar(
+    HomeScreenState state,
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     return Row(
       children: [
         Expanded(
           child: Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardColor, // ✅ بطاقة ديناميكية
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
@@ -226,8 +259,8 @@ class _HomeScreenState extends State<HomeScreen> {
               controller: state.searchController,
               decoration: InputDecoration(
                 hintText: 'Search for courses...',
-                hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 15),
-                prefixIcon: Icon(Icons.search, color: Colors.grey.shade400),
+                hintStyle: TextStyle(color: secondaryTextColor, fontSize: 15),
+                prefixIcon: Icon(Icons.search, color: secondaryTextColor),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
@@ -240,7 +273,7 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(width: 8),
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: cardColor, // ✅ بطاقة ديناميكية
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
@@ -267,7 +300,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               );
               if (filters != null && mounted) {
-                // تحديث حقل البحث في الصفحة الرئيسية ليطابق ما تم إدخاله في الفلترة
                 if (filters.containsKey('search')) {
                   state.searchController.text = filters['search'];
                 } else {
@@ -291,16 +323,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ---------- عنوان قسم ----------
-  Widget _buildSectionHeader(String title, String? actionText) {
+  Widget _buildSectionHeader(
+    String title,
+    String? actionText,
+    Color textColor,
+  ) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 18,
             fontWeight: FontWeight.bold,
-            color: Colors.black,
+            color: textColor, // ✅ نص ديناميكي
           ),
         ),
         if (actionText != null)
@@ -320,7 +356,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ---------- شرائح الفئات ----------
-  Widget _buildCategoryChips(HomeScreenState state) {
+  Widget _buildCategoryChips(
+    HomeScreenState state,
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     return SizedBox(
       height: 38,
       child: state.fetchingCategories
@@ -342,7 +383,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       decoration: BoxDecoration(
                         color: isSelected
                             ? AppTheme.primaryColor
-                            : Colors.white,
+                            : cardColor, // ✅ بطاقة ديناميكية
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color: isSelected
@@ -355,7 +396,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: TextStyle(
                           color: isSelected
                               ? Colors.white
-                              : Colors.grey.shade600,
+                              : secondaryTextColor, // ✅ نص ديناميكي
                           fontWeight: isSelected
                               ? FontWeight.bold
                               : FontWeight.normal,
@@ -412,12 +453,16 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ---------- كارد الكورس الشائع (ثابت) ----------
-  Widget _buildPopularCourseCard() {
+  // ---------- كارد الكورس الشائع ----------
+  Widget _buildPopularCourseCard(
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor, // ✅ بطاقة ديناميكية
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade100),
       ),
@@ -441,14 +486,18 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Business Management Pro',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: textColor,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '16 Lessons • Beginner',
-                  style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                  style: TextStyle(color: secondaryTextColor, fontSize: 12),
                 ),
               ],
             ),
@@ -471,12 +520,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   Icon(
                     Icons.people_outline,
                     size: 14,
-                    color: Colors.grey.shade400,
+                    color: secondaryTextColor,
                   ),
                   const SizedBox(width: 2),
                   Text(
                     '45k',
-                    style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                    style: TextStyle(color: secondaryTextColor, fontSize: 12),
                   ),
                 ],
               ),

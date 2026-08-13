@@ -2,66 +2,58 @@ import 'package:flutter/material.dart';
 import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/Models/courses/section_model.dart';
 import 'package:learnova/features/HomePage/courses/courses_repo.dart';
-import 'package:learnova/core/network/api_services.dart';
+import 'package:learnova/features/HomePage/courses/review_repo.dart'; // أضف الاستيراد
 
 class CourseDetailsProvider extends ChangeNotifier {
   final int courseId;
-  Course? _course;
-  List<SectionModel> _sections = [];
-  bool _isLoading = false;
-  String? _error;
+  Course? course;
+  List<SectionModel> sections = [];
+  bool isLoading = false;
+  String? error;
 
-  Course? get course => _course;
-  List<SectionModel> get sections => _sections;
-  bool get isLoading => _isLoading;
-  String? get error => _error;
+  double averageRating = 0.0;
+  int totalReviews = 0;
 
   CourseDetailsProvider({required this.courseId}) {
-    _loadAll();
+    loadCourse();
   }
 
-  Future<void> _loadAll() async {
-    _isLoading = true;
+  Future<void> loadCourse() async {
+    isLoading = true;
     notifyListeners();
     try {
       final courseRepo = CoursesRepo();
-      _course = await courseRepo.getCourseById(courseId);
-      _sections = _course?.sections ?? [];
-      _isLoading = false;
-      notifyListeners();
+      course = await courseRepo.getCourseById(courseId);
+      sections = course?.sections ?? [];
+
+      // جلب المراجعات لحساب التقييم
+      await _fetchReviews();
+      error = null;
     } catch (e) {
-      _error = e.toString();
-      _isLoading = false;
+      error = e.toString();
+    } finally {
+      isLoading = false;
       notifyListeners();
     }
   }
 
-  Future<List<SectionModel>> _fetchSections() async {
-    final api = ApiServices();
-
-    // المحاولة الأولى: المسار الطلابي
+  Future<void> _fetchReviews() async {
     try {
-      final result = await api.get('student/courses/$courseId/sections');
-      return _parseSections(result);
-    } catch (_) {}
-
-    // المحاولة الثانية: المسار المدرب
-    try {
-      final result = await api.get('instructor/courses/$courseId/sections');
-      return _parseSections(result);
-    } catch (_) {}
-
-    // المحاولة الثالثة: هل الأقسام داخل course نفسه؟
-    if (_course?.sections != null && _course!.sections.isNotEmpty) {
-      return _course!.sections;
+      final reviewRepo = ReviewRepo();
+      final reviews = await reviewRepo.getCourseReviews(courseId);
+      if (reviews.isNotEmpty) {
+        totalReviews = reviews.length;
+        double sum = 0;
+        for (var r in reviews) {
+          sum += r.rating;
+        }
+        averageRating = sum / reviews.length;
+      } else {
+        averageRating = 0.0;
+        totalReviews = 0;
+      }
+    } catch (e) {
+      debugPrint('Failed to fetch reviews: $e');
     }
-
-    // لا توجد أقسام على الإطلاق
-    return [];
-  }
-
-  List<SectionModel> _parseSections(dynamic response) {
-    final List<dynamic> data = response['data'] ?? [];
-    return data.map((e) => SectionModel.fromJson(e)).toList();
   }
 }

@@ -1,12 +1,5 @@
 // lib/screens/certificates/certificates_screen.dart
-import 'dart:typed_data';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:learnova/Models/courses/certificate_model.dart';
-import 'package:open_filex/open_filex.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:provider/provider.dart';
-import 'package:learnova/state_mangment/home_page/certificates_screen_provider.dart';
 
 class CertificatesScreen extends StatefulWidget {
   const CertificatesScreen({super.key});

@@ -1,11 +1,5 @@
-import 'dart:io';
-import 'dart:typed_data';
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:learnova/Models/courses/certificate_model.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:learnova/core/network/api_services.dart';
-import 'package:syncfusion_flutter_pdf/pdf.dart';
 
 class CertificatesScreenProvider extends ChangeNotifier {
   final ApiServices _api = ApiServices();

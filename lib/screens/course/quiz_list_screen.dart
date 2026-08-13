@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:learnova/features/HomePage/courses/quiz_model.dart';
 import 'package:learnova/features/HomePage/courses/quiz_repo.dart';
 import 'package:learnova/screens/course/quiz_screen.dart';
+import 'package:learnova/screens/course/quiz_attempt_screen.dart';
 
 class QuizListScreen extends StatefulWidget {
   final int sectionId;
   final String sectionTitle;
-  final int courseId; // ✅ أضف هذا
+  final int courseId;
 
   const QuizListScreen({
     super.key,
     required this.sectionId,
     required this.sectionTitle,
-    required this.courseId, // ✅
+    required this.courseId,
   });
 
   @override
@@ -30,14 +31,21 @@ class _QuizListScreenState extends State<QuizListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Theme.of(context).primaryColor;
+    // ✅ استخراج ألوان الثيم الحالية
+    final theme = Theme.of(context);
+    final primaryColor = theme.primaryColor;
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    final dividerColor = theme.dividerColor;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8FF),
+      backgroundColor: backgroundColor, // ✅ خلفية ديناميكية
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: const BackButton(color: Color(0xFF6200EE)),
+        leading: BackButton(color: primaryColor), // ✅
         title: Text(
           'Quizzes - ${widget.sectionTitle}',
           style: TextStyle(
@@ -51,17 +59,24 @@ class _QuizListScreenState extends State<QuizListScreen> {
         future: _quizzesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return Center(
+              child: CircularProgressIndicator(color: primaryColor), // ✅
+            );
           }
           if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
+            return Center(
+              child: Text(
+                'Error: ${snapshot.error}',
+                style: TextStyle(color: textColor), // ✅
+              ),
+            );
           }
           final quizzes = snapshot.data ?? [];
           if (quizzes.isEmpty) {
-            return const Center(
+            return Center(
               child: Text(
                 'No quizzes available in this section.',
-                style: TextStyle(fontSize: 16, color: Colors.grey),
+                style: TextStyle(fontSize: 16, color: secondaryTextColor), // ✅
               ),
             );
           }
@@ -73,6 +88,7 @@ class _QuizListScreenState extends State<QuizListScreen> {
               final quiz = quizzes[index];
               return Card(
                 elevation: 2,
+                color: cardColor, // ✅ لون البطاقة ديناميكي
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -84,7 +100,9 @@ class _QuizListScreenState extends State<QuizListScreen> {
                   leading: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Colors.purple.shade50,
+                      color: primaryColor.withOpacity(
+                        0.1,
+                      ), // ✅ بدلاً من Purple.shade50
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -95,19 +113,45 @@ class _QuizListScreenState extends State<QuizListScreen> {
                   ),
                   title: Text(
                     quiz.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
+                      color: textColor, // ✅
                     ),
                   ),
                   subtitle: Text(
                     'Passing Score: ${quiz.passingScore}%',
-                    style: TextStyle(color: Colors.grey[600], fontSize: 13),
+                    style: TextStyle(
+                      color: secondaryTextColor, // ✅
+                      fontSize: 13,
+                    ),
                   ),
-                  trailing: Icon(
-                    Icons.arrow_forward_ios,
-                    size: 18,
-                    color: Colors.grey,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          Icons.history,
+                          color: secondaryTextColor, // ✅
+                          size: 22,
+                        ),
+                        tooltip: 'View Attempts',
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  QuizAttemptScreen(quizId: quiz.id),
+                            ),
+                          );
+                        },
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios,
+                        size: 18,
+                        color: secondaryTextColor, // ✅
+                      ),
+                    ],
                   ),
                   onTap: () {
                     Navigator.push(
@@ -116,7 +160,8 @@ class _QuizListScreenState extends State<QuizListScreen> {
                         builder: (_) => QuizScreen(
                           quizId: quiz.id,
                           quizTitle: quiz.title,
-                          courseId: widget.courseId, // ✅ مرر courseId
+                          courseId: widget.courseId,
+                          passingScore: quiz.passingScore.toDouble(),
                         ),
                       ),
                     );

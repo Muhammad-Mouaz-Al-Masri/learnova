@@ -1,46 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/screens/Auth/otp_screen.dart';
-import 'package:learnova/screens/Home/home_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/Auth/signup_screen_state.dart';
-import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:learnova/theme/theme.dart';
 import 'package:provider/provider.dart';
 import 'package:crop_your_image/crop_your_image.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 
 class SignUpScreen extends StatelessWidget {
-  SignUpScreen({super.key});
-  WebSocketChannel channel = WebSocketChannel.connect(
-    Uri.parse('wss://echo.websocket.events'),
-  );
+  const SignUpScreen({super.key});
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ChangeNotifierProvider(
-                    create: (_) => HomeScreenState(), // إنشاء الـ Controller
-                    child: const HomeScreen(), // تمرير الشاشة كـ Child
-                  ),
-                ),
-              );
-            },
-            child: Text('continue as guest'),
-          ),
-        ],
-      ),
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Consumer<SignUpScreenState>(
           builder: (context, state, child) {
+            // إذا تم اختيار صورة ولم تقص بعد، نعرض واجهة القص
             if (state.pickedImageBytes != null &&
                 state.croppedImageBytes == null) {
               return _buildCropUI(context, state);
@@ -58,24 +36,7 @@ class SignUpScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          StreamBuilder(
-            stream: channel.stream,
-            builder: (context, snapshot) {
-              print(snapshot.data);
-              print(snapshot.data);
-              print(snapshot.data);
-              print(snapshot.data);
-              print(snapshot.data);
-              print(snapshot.data);
-              print(snapshot.data);
-              print(snapshot.data);
-
-              return Text(
-                snapshot.hasData ? snapshot.data.toString() : 'NO DATA ',
-              );
-            },
-          ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 20),
           Text(
             'Learnova',
             textAlign: TextAlign.center,
@@ -93,12 +54,13 @@ class SignUpScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
+          // صورة البروفايل
           Center(
             child: Stack(
               alignment: Alignment.bottomRight,
               children: [
                 GestureDetector(
-                  onTap: () => state.pickImage(context),
+                  onTap: () => state.pickImage(),
                   child: Container(
                     width: 110,
                     height: 110,
@@ -128,7 +90,7 @@ class SignUpScreen extends StatelessWidget {
                   bottom: 2,
                   right: 2,
                   child: GestureDetector(
-                    onTap: () => state.pickImage(context),
+                    onTap: () => state.pickImage(),
                     child: Container(
                       padding: const EdgeInsets.all(8),
                       decoration: const BoxDecoration(
@@ -154,10 +116,11 @@ class SignUpScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
+          // الأسماء
           Row(
             children: [
               Expanded(
-                child: _buildInputField(
+                child: _buildTextField(
                   label: 'First Name',
                   hint: 'Alex',
                   controller: state.firstNameController,
@@ -165,7 +128,7 @@ class SignUpScreen extends StatelessWidget {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: _buildInputField(
+                child: _buildTextField(
                   label: 'Last Name',
                   hint: 'Morgan',
                   controller: state.lastNameController,
@@ -175,84 +138,99 @@ class SignUpScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          _buildInputField(
-            label: 'Date of Birth',
-            hint: 'MM/DD/YYYY',
-            icon: Icons.calendar_month_outlined,
-            controller: state.dobController,
-          ),
+          // التاريخ
+          _buildDateField(context, state),
           const SizedBox(height: 16),
 
-          _buildInputField(
-            label: 'Education Level',
-            hint: 'Select Level',
-            icon: Icons.school_outlined,
-            controller: state.educationController,
-          ),
+          // التعليم
+          _buildEducationDropdown(state),
           const SizedBox(height: 16),
 
-          _buildInputField(
+          _buildTextField(
             label: 'Email Address',
             hint: 'alex@example.com',
-            icon: Icons.email_outlined,
             controller: state.emailController,
             keyboardType: TextInputType.emailAddress,
           ),
           const SizedBox(height: 16),
 
-          _buildInputField(
+          _buildTextField(
             label: 'Phone Number',
             hint: '+1 (555) 000-0000',
-            icon: Icons.phone_outlined,
             controller: state.phoneController,
             keyboardType: TextInputType.phone,
           ),
           const SizedBox(height: 16),
 
-          _buildInputField(
-            label: 'Password',
-            hint: '••••••••',
-            icon: state.obscurePassword
-                ? Icons.lock_outline
-                : Icons.lock_open_outlined,
-            controller: state.passwordController,
-            isPassword: true,
-            obscureText: state.obscurePassword,
-            onIconPressed: state.toggleObscurePassword,
-            onChanged: state.onPasswordChanged,
-          ),
+          // كلمة المرور
+          _buildPasswordField(state),
           const SizedBox(height: 8),
 
-          _buildPasswordStrengthIndicator(state.passwordStrength),
+          // مؤشر القوة مع النص
+          Row(
+            children: [
+              ...List.generate(4, (index) {
+                return Expanded(
+                  child: Container(
+                    height: 4,
+                    margin: EdgeInsets.only(right: index < 3 ? 6.0 : 0),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(2),
+                      color: index < state.passwordStrength
+                          ? state.passwordStrengthColor
+                          : const Color(0xFFEFEAFA),
+                    ),
+                  ),
+                );
+              }),
+              const SizedBox(width: 8),
+              Text(
+                state.passwordStrengthText,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: state.passwordStrengthColor,
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 16),
 
-          _buildInputField(
+          _buildTextField(
             label: 'Confirm Password',
             hint: '••••••••',
-            icon: Icons.verified_user_outlined,
             controller: state.confirmPasswordController,
             isPassword: true,
             obscureText: state.obscurePassword,
+            icon: state.obscurePassword
+                ? Icons.lock_outline
+                : Icons.lock_open_outlined,
+            onIconPressed: state.toggleObscurePassword,
           ),
           const SizedBox(height: 32),
 
           ElevatedButton(
             onPressed: () async {
-              final state = context.read<SignUpScreenState>();
+              final signUpState = context.read<SignUpScreenState>();
+              await signUpState.signUp();
 
-              await state.signUp();
+              if (!context.mounted) return;
 
-              if (context.read<SignUpScreenState>().userModel != null &&
-                  context.mounted &&
-                  state.goToOtp) {
-                var readAuth = context.read<AuthProvider>();
-                print(readAuth.userModel.fullName);
-                print(readAuth.userModel.fullName);
-                print(readAuth.userModel.fullName);
-                print(readAuth.userModel.fullName);
+              // عرض أي رسالة خطأ
+              if (signUpState.errorMessage != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(signUpState.errorMessage!)),
+                );
+                signUpState.errorMessage = null;
+                return;
+              }
 
-                readAuth.setUser(context.read<SignUpScreenState>().userModel!);
-                state.goToOtp = false;
+              final user = signUpState.userModel;
+              final shouldGoToOtp = signUpState.goToOtp;
+
+              if (user != null && shouldGoToOtp) {
+                context.read<AuthProvider>().setUser(user);
+                signUpState.goToOtp = false;
                 Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => OtpScreen(login: false)),
@@ -347,12 +325,11 @@ class SignUpScreen extends StatelessWidget {
           child: Crop(
             image: state.pickedImageBytes!,
             controller: state.cropController,
-            // هـنـا تـم الإسـلاح: فحص نوع النتيجة المرجعة بنظام الحزمة الجديد
             onCropped: (result) {
               if (result is CropSuccess) {
                 state.setCroppedImage(result.croppedImage);
               } else if (result is CropFailure) {
-                debugPrint("فشلت عملية معالجة قص الصورة: ${result.cause}");
+                debugPrint("Cropping failed: ${result.cause}");
               }
             },
             aspectRatio: 1 / 1,
@@ -401,15 +378,15 @@ class SignUpScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInputField({
+  // --- دوال بناء الحقول ---
+  Widget _buildTextField({
     required String label,
     required String hint,
     required TextEditingController controller,
-    IconData? icon,
     bool isPassword = false,
     bool obscureText = false,
+    IconData? icon,
     VoidCallback? onIconPressed,
-    Function(String)? onChanged,
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Column(
@@ -427,9 +404,7 @@ class SignUpScreen extends StatelessWidget {
         TextField(
           controller: controller,
           obscureText: obscureText,
-          onChanged: onChanged,
           keyboardType: keyboardType,
-          style: const TextStyle(fontSize: 15),
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: const TextStyle(color: Color(0xFFCCAFFE)),
@@ -455,22 +430,143 @@ class SignUpScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildPasswordStrengthIndicator(int strength) {
-    return Row(
-      children: List.generate(4, (index) {
-        return Expanded(
+  Widget _buildDateField(BuildContext context, SignUpScreenState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Date of Birth',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            color: Color(0xFF3C3446),
+          ),
+        ),
+        const SizedBox(height: 6),
+        GestureDetector(
+          onTap: () => state.pickDate(context),
           child: Container(
-            height: 4,
-            margin: EdgeInsets.only(right: index < 3 ? 6.0 : 0),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(2),
-              color: index < strength
-                  ? AppTheme.primaryColor.withOpacity(0.4 + (strength * 0.15))
-                  : const Color(0xFFEFEAFA),
+              color: const Color(0xFFFBF8FF),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.calendar_month_outlined,
+                  color: const Color(0xFFCCAFFE),
+                  size: 22,
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  state.dobController.text.isEmpty
+                      ? 'MM/DD/YYYY'
+                      : state.dobController.text,
+                  style: TextStyle(
+                    color: state.dobController.text.isEmpty
+                        ? const Color(0xFFCCAFFE)
+                        : Colors.black,
+                    fontSize: 15,
+                  ),
+                ),
+              ],
             ),
           ),
-        );
-      }),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEducationDropdown(SignUpScreenState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Education Level',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            color: Color(0xFF3C3446),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBF8FF),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: state.selectedEducation,
+              isExpanded: true,
+              hint: const Text(
+                'Select Level',
+                style: TextStyle(color: Color(0xFFCCAFFE)),
+              ),
+              icon: Icon(
+                Icons.school_outlined,
+                color: const Color(0xFFCCAFFE),
+                size: 22,
+              ),
+              items: state.educationLevels.map((e) {
+                return DropdownMenuItem(value: e, child: Text(e));
+              }).toList(),
+              onChanged: (val) {
+                state.selectedEducation = val;
+                state.notifyListeners();
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPasswordField(SignUpScreenState state) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Password',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+            color: Color(0xFF3C3446),
+          ),
+        ),
+        const SizedBox(height: 6),
+        TextField(
+          controller: state.passwordController,
+          obscureText: state.obscurePassword,
+          onChanged: state.onPasswordChanged,
+          decoration: InputDecoration(
+            hintText: '••••••••',
+            hintStyle: const TextStyle(color: Color(0xFFCCAFFE)),
+            filled: true,
+            fillColor: const Color(0xFFFBF8FF),
+            suffixIcon: GestureDetector(
+              onTap: state.toggleObscurePassword,
+              child: Icon(
+                state.obscurePassword
+                    ? Icons.lock_outline
+                    : Icons.lock_open_outlined,
+                color: const Color(0xFFCCAFFE),
+                size: 22,
+              ),
+            ),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

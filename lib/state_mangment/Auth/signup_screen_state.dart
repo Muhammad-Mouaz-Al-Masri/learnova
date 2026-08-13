@@ -1,9 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:learnova/Models/Auth/auth_responde.dart';
 import 'package:learnova/Models/Auth/user.dart';
-import 'dart:typed_data';
 import 'package:learnova/features/auth/auth_repo.dart';
 
 class SignUpScreenState extends ChangeNotifier {
@@ -27,38 +27,73 @@ class SignUpScreenState extends ChangeNotifier {
   int passwordStrength = 0;
   bool goToOtp = false;
   UserModel? userModel;
+  String? errorMessage; // ✅ لعرض الأخطاء
 
-  bool _isPickingImage = false;
-  Future<void> pickImage(BuildContext context) async {
-    if (_isPickingImage) return; // إذا كانت النافذة مفتوحة بالفعل، تجاهل الضغطة
-    _isPickingImage = true;
+  String? selectedEducation;
 
-    final ImagePicker picker = ImagePicker();
-    try {
-      final XFile? image = await picker.pickImage(
-        source: ImageSource.gallery,
-        imageQuality: 90,
-      );
+  final List<String> educationLevels = [
+    'Secondary',
+    'High School',
+    'College',
+    'Bachelor',
+    'Master',
+    'PhD',
+  ];
 
-      if (image != null) {
-        final bytes = await image.readAsBytes();
-        pickedImageBytes = bytes;
-        croppedImageBytes = null;
-        notifyListeners();
-      }
-    } catch (e) {
-      debugPrint("خطأ أثناء اختيار الصورة: $e");
-    } finally {
-      _isPickingImage = false; // تحرير الحارس بعد الانتهاء
+  // مؤشر قوة كلمة المرور (نفس السابق)
+  String get passwordStrengthText {
+    switch (passwordStrength) {
+      case 0:
+        return '';
+      case 1:
+        return 'Weak';
+      case 2:
+        return 'Fair';
+      case 3:
+        return 'Good';
+      case 4:
+        return 'Strong';
+      default:
+        return '';
     }
   }
 
-  void startCropping() {
-    cropController.crop();
+  Color get passwordStrengthColor {
+    switch (passwordStrength) {
+      case 0:
+        return Colors.grey;
+      case 1:
+        return Colors.red;
+      case 2:
+        return Colors.orange;
+      case 3:
+        return Colors.yellow;
+      case 4:
+        return Colors.green;
+      default:
+        return Colors.grey;
+    }
   }
+
+  // اختيار الصورة (بدون تغيير)
+  Future<void> pickImage() async {
+    final ImagePicker picker = ImagePicker();
+    final XFile? image = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 90,
+    );
+    if (image != null) {
+      pickedImageBytes = await image.readAsBytes();
+      croppedImageBytes = null;
+      notifyListeners();
+    }
+  }
+
+  void startCropping() => cropController.crop();
 
   void setCroppedImage(Uint8List bytes) {
     croppedImageBytes = bytes;
+    pickedImageBytes = null;
     notifyListeners();
   }
 
@@ -66,6 +101,29 @@ class SignUpScreenState extends ChangeNotifier {
     pickedImageBytes = null;
     croppedImageBytes = null;
     notifyListeners();
+  }
+
+  // ✅ تم إصلاح التاريخ – نستدعي notifyListeners بعد تغيير النص
+  Future<void> pickDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(2000),
+      firstDate: DateTime(1950),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.light().copyWith(
+            colorScheme: ColorScheme.light(primary: Color(0xFF6C28E7)),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      dobController.text =
+          "${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}";
+      notifyListeners(); // ✅ يحدِّث الواجهة
+    }
   }
 
   void onPasswordChanged(String value) {
@@ -88,8 +146,36 @@ class SignUpScreenState extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ✅ دالة التحقق من الحقول الأساسية قبل الإرسال
+  String? validateFields() {
+    if (firstNameController.text.trim().isEmpty) {
+      return 'First name is required';
+    }
+    if (lastNameController.text.trim().isEmpty) return 'Last name is required';
+    if (dobController.text.isEmpty) return 'Date of birth is required';
+    if (emailController.text.trim().isEmpty) return 'Email is required';
+    if (phoneController.text.trim().isEmpty) return 'Phone is required';
+    if (passwordController.text.isEmpty) return 'Password is required';
+    if (confirmPasswordController.text.isEmpty) {
+      return 'Confirm password is required';
+    }
+    if (passwordController.text != confirmPasswordController.text) {
+      return 'Passwords do not match';
+    }
+    return null;
+  }
+
+  // ✅ الآن نعرض رسالة الخطأ عند الفشل
   Future<void> signUp() async {
+    final validationError = validateFields();
+    if (validationError != null) {
+      errorMessage = validationError;
+      notifyListeners();
+      return;
+    }
+
     isLoading = true;
+    errorMessage = null; // مسح أي خطأ سابق
     notifyListeners();
     try {
       AuthRepo authRepo = AuthRepo();
@@ -98,31 +184,23 @@ class SignUpScreenState extends ChangeNotifier {
         last_name: lastNameController.text,
         phone: phoneController.text,
         date_of_birth: dobController.text,
-        education_level: educationController.text,
+        education_level: selectedEducation ?? 'Not Specified',
         email: emailController.text,
         password: passwordController.text,
         password_confirmation: confirmPasswordController.text,
+        imageBytes: croppedImageBytes,
       );
-      print(authRespond!.status);
-      print(authRespond.status);
-      print(authRespond.status);
-      print(authRespond.status);
-      print(authRespond.status);
 
-      print("I Am Back ");
-      userModel = authRespond.user;
-      print(userModel!.fullName);
-      print(userModel!.email);
-      print(userModel!.phone);
-      print(userModel!.fullName);
-      print(userModel!.fullName);
-
-      ///////
-      userModel = authRespond.user;
-      goToOtp = true; // ✅ داخل الـ if فقط
-        } catch (e) {
-      var errorMessage = 'حدث خطأ: $e';
-      print(e);
+      if (authRespond != null) {
+        userModel = authRespond.user;
+        goToOtp = true;
+        notifyListeners();
+      } else {
+        errorMessage = 'Registration failed. Please try again.';
+      }
+    } catch (e) {
+      debugPrint('SignUp error: $e');
+      errorMessage = 'An error occurred. Please check your connection.';
     } finally {
       isLoading = false;
       notifyListeners();

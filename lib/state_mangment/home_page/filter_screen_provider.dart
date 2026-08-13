@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:learnova/Models/Home_page/categorie.dart';
 
-enum CourseStatusFilter { all, active, inactive }
+enum CourseStatusFilter { all, active, completed, upcoming }
 
 class FilterProvider extends ChangeNotifier {
   CourseStatusFilter _selectedStatus = CourseStatusFilter.all;
@@ -10,7 +10,7 @@ class FilterProvider extends ChangeNotifier {
   List<Category> _categories = [];
   List<Category> get categories => _categories;
 
-  final List<int> _selectedCategoryIds = []; // تغيير إلى List
+  final List<int> _selectedCategoryIds = [];
   List<int> get selectedCategoryIds => _selectedCategoryIds;
 
   RangeValues _priceRange = const RangeValues(0, 300);
@@ -64,28 +64,26 @@ class FilterProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// تحويل الفلاتر إلى خريطة معاملات للـ API
   Map<String, dynamic> get filters {
     final params = <String, dynamic>{};
 
-    // النص البحثي
     if (_searchQuery != null && _searchQuery!.trim().isNotEmpty) {
       params['search'] = _searchQuery!.trim();
     }
 
-    // حالة الكورس
+    // معالجة الحالات الجديدة
     if (_selectedStatus == CourseStatusFilter.active) {
       params['status'] = 'active';
-    } else if (_selectedStatus == CourseStatusFilter.inactive) {
-      params['status'] = 'inactive';
+    } else if (_selectedStatus == CourseStatusFilter.completed) {
+      params['status'] = 'completed';
+    } else if (_selectedStatus == CourseStatusFilter.upcoming) {
+      params['status'] = 'upcoming';
     }
 
-    // التصنيفات كمصفوفة حقيقية
     if (_selectedCategoryIds.isNotEmpty) {
-      params['category_ids'] = _selectedCategoryIds; // قائمة int
+      params['category_ids'] = _selectedCategoryIds;
     }
 
-    // السعر
     params['min_price'] = _priceRange.start.toInt();
     params['max_price'] = _priceRange.end.toInt();
 

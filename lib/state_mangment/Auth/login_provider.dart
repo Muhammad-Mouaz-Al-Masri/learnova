@@ -11,7 +11,15 @@ class LoginProvider extends ChangeNotifier {
   ApiServices apiServices = ApiServices();
   bool obscurePassword = true;
   bool loginSuccessful = false;
+  String? errorMessage; // ✅ لعرض الأخطاء
   late UserModel user;
+
+  // ✅ دالة تبديل إظهار كلمة المرور
+  void togglePassword() {
+    obscurePassword = !obscurePassword;
+    notifyListeners();
+  }
+
   Future<UserModel?> logIn(String email, String password) async {
     try {
       Response response = await apiServices.post(
@@ -19,43 +27,28 @@ class LoginProvider extends ChangeNotifier {
         null,
         queryParameters: {'email': email, 'password': password},
       );
-      bool isLoading = false;
-      print('i am in logIn ');
-      print('i am in logIn ');
-      print('i am in logIn ');
-      print('i am in logIn ');
-      print('i am in logIn ');
-      print(response.data);
-      print(response.data);
-      print(response.data);
-      print(response.data);
 
-      user = UserModel.fromJson(
-        response.data['data']['user_information'],
-      ); // ✅ صحيح
+      user = UserModel.fromJson(response.data['data']['user_information']);
       loginSuccessful = true;
-      print(user.fullName);
-      print(user.lastName);
-      print(user.phone);
-      print(user.fullName);
-
+      errorMessage = null; // مسح أي خطأ سابق
+      notifyListeners();
       return user;
     } on DioException catch (e) {
       ApiExceptions.handeError(e);
+      errorMessage = 'Invalid email or password. Please try again.';
+      notifyListeners();
+    } catch (e) {
+      errorMessage = 'An unexpected error occurred.';
+      notifyListeners();
     }
-    bool obscurePassword = false;
-
-    notifyListeners();
     return null;
   }
 
   String getPassword() {
-    notifyListeners();
     return passwordController.text;
   }
 
   UserModel getUserModel() {
-    notifyListeners();
     return user;
   }
 }

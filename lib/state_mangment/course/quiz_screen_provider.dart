@@ -1,27 +1,30 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'package:learnova/Models/courses/question_model.dart';
 import 'package:learnova/features/HomePage/courses/question_repo.dart';
+import 'package:learnova/core/network/api_services.dart';
 
 class QuizScreenProvider extends ChangeNotifier {
   final int quizId;
+  final int courseId;
+  final double passingScore; // ✅ درجة النجاح من الباك إند
+
   List<QuestionModel> _questions = [];
   int _currentIndex = 0;
-  int?
-  _selectedAnswerIndex; // index of selected answer within current question's answers
+  int? _selectedAnswerIndex;
   bool _isLoading = true;
   String? _error;
-  int _score = 0; // track correct answers
+  int _score = 0;
+  double _percentage = 0.0;
   Timer? _timer;
-  Duration _remainingTime = Duration(minutes: 15); // default timer
+  Duration _remainingTime = const Duration(minutes: 15);
   bool _isSubmitted = false;
-  final int courseId;
+  bool _isSubmitting = false;
 
-  QuizScreenProvider({required this.quizId, required this.courseId}) {
-    _loadQuestions();
-    _startTimer();
-  }
+  final AudioPlayer _audioPlayer = AudioPlayer();
 
+  // Getters
   List<QuestionModel> get questions => _questions;
   int get currentQuestionIndex => _currentIndex;
   int get totalQuestions => _questions.length;
@@ -31,13 +34,24 @@ class QuizScreenProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
   int get score => _score;
-  Duration get remainingTime => _remainingTime;
+  double get percentage => _percentage;
   bool get isSubmitted => _isSubmitted;
+  bool get isSubmitting => _isSubmitting;
   bool get isLastQuestion => _currentIndex == _questions.length - 1;
+  Duration get remainingTime => _remainingTime;
+
+  QuizScreenProvider({
+    required this.quizId,
+    required this.courseId,
+    required this.passingScore, // ✅
+  }) {
+    _loadQuestions();
+    _startTimer();
+  }
 
   Future<void> _loadQuestions() async {
     try {
-      _questions = await QuestionRepo().getQuestionsByQuizId(quizId, courseId);
+      _questions = await QuestionRepo().getQuestionsByQuizId(courseId, quizId);
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -53,10 +67,9 @@ class QuizScreenProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> nextQuestion() async {
+  void nextQuestion() {
     if (_selectedAnswerIndex == null || _isSubmitted) return;
 
-    // check if correct (optional, for local scoring)
     final currentQuestion = _questions[_currentIndex];
     final selectedAnswer = currentQuestion.answers[_selectedAnswerIndex!];
     if (selectedAnswer.isCorrect == 1) {
@@ -68,26 +81,51 @@ class QuizScreenProvider extends ChangeNotifier {
       _selectedAnswerIndex = null;
       notifyListeners();
     } else {
-      // end of quiz
-      await _submitQuiz();
+      _submitQuiz();
     }
   }
 
   Future<void> _submitQuiz() async {
+    if (_isSubmitted) return;
     _isSubmitted = true;
+    _isSubmitting = true;
     _timer?.cancel();
-    // TODO: send answers to backend API when ready
+
+    _percentage = (_questions.isNotEmpty)
+        ? (_score / _questions.length) * 100
+        : 0.0;
+
     notifyListeners();
+
+    // ✅ مقارنة مع درجة النجاح الفعلية
+    if (_percentage >= passingScore) {
+      _audioPlayer.play(AssetSource('audio/correct-.mp3'));
+    } else {
+      _audioPlayer.play(AssetSource('audio/wrong-answer.mp3'));
+    }
+
+    try {
+      final api = ApiServices();
+      await api.post('student/attempts', {
+        'quiz_id': quizId,
+        'score': _percentage.toStringAsFixed(2),
+      });
+    } catch (e) {
+      debugPrint('❌ Failed to submit quiz result: $e');
+    } finally {
+      _isSubmitting = false;
+      notifyListeners();
+    }
   }
 
   void _startTimer() {
-    _timer = Timer.periodic(Duration(seconds: 1), (timer) {
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_remainingTime.inSeconds > 0) {
-        _remainingTime -= Duration(seconds: 1);
+        _remainingTime -= const Duration(seconds: 1);
         notifyListeners();
       } else {
         _timer?.cancel();
-        _submitQuiz(); // time's up
+        _submitQuiz();
       }
     });
   }
@@ -101,6 +139,7 @@ class QuizScreenProvider extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
+    _audioPlayer.dispose();
     super.dispose();
   }
 }

@@ -32,8 +32,7 @@ class _LogInScreenState extends State<LogInScreen> {
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  minHeight:
-                      constraints.maxHeight - 40, // لضمان بقاء الفوتر بالأسفل
+                  minHeight: constraints.maxHeight - 40,
                 ),
                 child: IntrinsicHeight(
                   child: Column(
@@ -48,8 +47,6 @@ class _LogInScreenState extends State<LogInScreen> {
                             ),
                       ),
                       const SizedBox(height: 8),
-
-                      // النص الفرعي
                       Text(
                         'Step into your focused learning space.',
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
@@ -74,7 +71,6 @@ class _LogInScreenState extends State<LogInScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // حقل البريد الإلكتروني
                             Text(
                               'Email Address',
                               style: Theme.of(context).textTheme.bodySmall
@@ -125,10 +121,24 @@ class _LogInScreenState extends State<LogInScreen> {
                                   color: const Color(0xFF7A7585),
                                 ),
                                 onPressed: () {
-                                  read.obscurePassword = !watch.obscurePassword;
+                                  // ✅ الزر يعمل بشكل صحيح الآن
+                                  read.togglePassword();
                                 },
                               ),
                             ),
+
+                            // ✅ عرض رسالة الخطأ إن وجدت
+                            if (watch.errorMessage != null) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                watch.errorMessage!,
+                                style: const TextStyle(
+                                  color: Colors.red,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+
                             const SizedBox(height: 30),
 
                             // زر تسجيل الدخول
@@ -136,37 +146,53 @@ class _LogInScreenState extends State<LogInScreen> {
                               width: double.infinity,
                               child: ElevatedButton(
                                 onPressed: () async {
-                                  await read.logIn(
-                                    read.emailController.text,
-                                    read.passwordController.text,
+                                  final loginProv = context
+                                      .read<LoginProvider>();
+                                  final authProv = context.read<AuthProvider>();
+
+                                  // انتظر نتيجة تسجيل الدخول
+                                  final user = await loginProv.logIn(
+                                    loginProv.emailController.text,
+                                    loginProv.passwordController.text,
                                   );
-                                  if (read.loginSuccessful) {
-                                    print("I am testin Auth Provider");
-                                    print("I am testin Auth Provider");
-                                    print("I am testin Auth Provider");
-                                    print("I am testin Auth Provider");
 
-                                    var readAuth = context.read<AuthProvider>();
+                                  // تحقق من نجاح تسجيل الدخول ووجود بيانات المستخدم
+                                  if (user != null &&
+                                      loginProv.loginSuccessful) {
+                                    // ✅ تحديث AuthProvider ببيانات المستخدم الصحيحة
+                                    authProv.setUser(user);
+                                    authProv.password =
+                                        loginProv.passwordController.text;
+                                    authProv.confirmPassword =
+                                        loginProv.passwordController.text;
 
-                                    readAuth.userModel = read.getUserModel();
-                                    readAuth.password = read.getPassword();
-                                    readAuth.confirmPassword = read
-                                        .getPassword();
-                                    readAuth.setInformations(
-                                      read.getUserModel(),
-                                      read.getPassword(),
+                                    // طباعة للتأكد
+                                    print(
+                                      '✅ Logged in user id: ${authProv.userModel.id}',
                                     );
-                                    print(readAuth.userModel.email);
-                                    print(readAuth.userModel.firstName);
-                                    print(readAuth.userModel.phone);
 
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            OtpScreen(login: true),
-                                      ),
-                                    );
+                                    if (context.mounted) {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              OtpScreen(login: true),
+                                        ),
+                                      );
+                                    }
+                                  } else {
+                                    // يمكنك إظهار رسالة خطأ هنا
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Invalid email or password',
+                                          ),
+                                        ),
+                                      );
+                                    }
                                   }
                                 },
                                 style: Theme.of(
@@ -174,25 +200,17 @@ class _LogInScreenState extends State<LogInScreen> {
                                 ).elevatedButtonTheme.style,
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
-                                  children: watch.obscurePassword == true
-                                      ? const [
-                                          Text(
-                                            'Log In',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                          ),
-                                          SizedBox(width: 8),
-                                          Icon(
-                                            Icons.login,
-                                          ), // أيقونة السهم الجانبية
-                                        ]
-                                      : [
-                                          CircularProgressIndicator(),
-                                          SizedBox(width: 8),
-                                          Icon(Icons.login),
-                                        ], // أيقونة السهم الجا],
+                                  children: const [
+                                    Text(
+                                      'Log In',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Icon(Icons.login),
+                                  ],
                                 ),
                               ),
                             ),
@@ -220,8 +238,6 @@ class _LogInScreenState extends State<LogInScreen> {
                                   ),
                                 ),
                               );
-
-                              // أكواد الانتقال لصفحة التسجيل (Sign Up)
                             },
                             child: Text(
                               'Sign Up',
@@ -234,12 +250,10 @@ class _LogInScreenState extends State<LogInScreen> {
                           ),
                         ],
                       ),
-
-                      // هذه المساحة لضمان دفع الفوتر للأسفل
                       const Spacer(),
                       const SizedBox(height: 24),
 
-                      // الفوتر (الروابط وحقوق النشر)
+                      // الفوتر
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -269,11 +283,9 @@ class _LogInScreenState extends State<LogInScreen> {
     );
   }
 
-  // دالة مساعدة لبناء حقول النصوص بشكل متكرر ونظيف (Reusable Widget)
   Widget _buildTextField({
     required String hintText,
     required TextEditingController controller,
-
     bool obscureText = false,
     Widget? suffixIcon,
     TextInputType? keyboardType,
@@ -287,7 +299,6 @@ class _LogInScreenState extends State<LogInScreen> {
         hintText: hintText,
         hintStyle: const TextStyle(color: Color(0xFFAAA5B1), fontSize: 14),
         filled: true,
-        // لون خلفية الحقل كما في التصميم (بنفسجي فاتح جداً)
         fillColor: AppTheme.primaryColor.withOpacity(0.04),
         suffixIcon: suffixIcon,
         contentPadding: const EdgeInsets.symmetric(
@@ -306,7 +317,6 @@ class _LogInScreenState extends State<LogInScreen> {
     );
   }
 
-  // دالة مساعدة لبناء روابط الفوتر
   Widget _buildFooterLink(String text) {
     return GestureDetector(
       onTap: () {},

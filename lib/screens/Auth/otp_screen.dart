@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 class OtpScreen extends StatelessWidget {
   OtpScreen({super.key, required this.login});
   bool login;
+
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color(0xFF9D4EDD);
@@ -38,6 +39,11 @@ class OtpScreen extends StatelessWidget {
         ),
         body: Consumer<OtpScreenState>(
           builder: (context, state, child) {
+            // ✅ الزر يضيء عند اكتمال الكود
+            final buttonColor = state.isCodeComplete
+                ? primaryColor
+                : lightPurple;
+
             return Column(
               children: [
                 Expanded(
@@ -67,7 +73,7 @@ class OtpScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 32),
 
-                        // حقول الـ OTP الستة
+                        // حقول OTP
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: List.generate(state.codeLength, (index) {
@@ -101,7 +107,7 @@ class OtpScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 24),
 
-                        // نص إعادة إرسال الكود
+                        // إعادة إرسال
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
@@ -123,11 +129,18 @@ class OtpScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 32),
 
-                        // زر التحقق والمتابعة
+                        // زر التحقق (يعمل دائماً)
                         SizedBox(
                           width: double.infinity,
                           height: 56,
                           child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: buttonColor,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
                             onPressed: () async {
                               var read = context.read<SignUpScreenState>();
                               var readAuth = context.read<AuthProvider>();
@@ -174,13 +187,7 @@ class OtpScreen extends StatelessWidget {
                                 );
                               }
                             },
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: lightPurple,
-                              elevation: 0,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
+
                             child: const Text(
                               'Verify & Continue',
                               style: TextStyle(
@@ -196,16 +203,14 @@ class OtpScreen extends StatelessWidget {
                   ),
                 ),
 
-                // لوحة المفاتيح المخصصة في أسفل الشاشة
+                // لوحة المفاتيح
                 Container(
                   padding: const EdgeInsets.symmetric(
                     vertical: 24,
                     horizontal: 16,
                   ),
                   decoration: const BoxDecoration(
-                    color: Color(
-                      0xFFF5F3FF,
-                    ), // خلفية لوحة المفاتيح الفاتحة كما بالصورة
+                    color: Color(0xFFF5F3FF),
                     borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(32),
                       topRight: Radius.circular(32),
@@ -231,7 +236,6 @@ class OtpScreen extends StatelessWidget {
     );
   }
 
-  // ويدجت لبناء صفوف لوحة المفاتيح
   Widget _buildKeyboardRow(List<String> keys, OtpScreenState state) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceEvenly,

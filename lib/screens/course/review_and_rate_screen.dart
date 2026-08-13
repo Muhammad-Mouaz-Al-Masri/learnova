@@ -5,66 +5,82 @@ import 'package:learnova/Models/courses/review_model.dart';
 
 class ReviewAndRateScreen extends StatelessWidget {
   final int courseId;
+  final bool isEnrolled;
 
-  const ReviewAndRateScreen({super.key, required this.courseId});
+  const ReviewAndRateScreen({
+    super.key,
+    required this.courseId,
+    required this.isEnrolled,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryColor = theme.primaryColor;
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    final dividerColor = theme.dividerColor;
 
     return ChangeNotifierProvider(
-      create: (_) => ReviewAndRateProvider(courseId: courseId),
+      create: (_) =>
+          ReviewAndRateProvider(courseId: courseId, isEnrolled: isEnrolled),
       child: Builder(
         builder: (ctx) {
           final provider = ctx.watch<ReviewAndRateProvider>();
           return Scaffold(
-            backgroundColor: const Color(0xFFFAF8FF),
+            backgroundColor: backgroundColor,
             appBar: AppBar(
               backgroundColor: Colors.transparent,
               elevation: 0,
               leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.black87),
+                icon: Icon(Icons.arrow_back, color: textColor),
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
-              title: const Text(
+              title: Text(
                 'Course Reviews',
                 style: TextStyle(
-                  color: Colors.black87,
+                  color: textColor,
                   fontWeight: FontWeight.bold,
                   fontSize: 20,
                 ),
               ),
               centerTitle: false,
             ),
-            floatingActionButton: FloatingActionButton.extended(
-              onPressed: () => _showReviewDialog(ctx, provider),
-              backgroundColor: primaryColor,
-              elevation: 4,
-              icon: const Icon(Icons.edit_note, color: Colors.white),
-              label: const Text(
-                'Write a Review',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 14,
-                ),
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-            ),
+            floatingActionButton: isEnrolled
+                ? FloatingActionButton.extended(
+                    onPressed: () => _showReviewDialog(ctx, provider),
+                    backgroundColor: primaryColor,
+                    elevation: 4,
+                    icon: const Icon(Icons.edit_note, color: Colors.white),
+                    label: const Text(
+                      'Write a Review',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  )
+                : null,
             body: provider.isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(child: CircularProgressIndicator(color: primaryColor))
                 : provider.error != null
                 ? Center(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('خطأ: ${provider.error}'),
+                        Text(
+                          'Error: ${provider.error}',
+                          style: TextStyle(color: textColor),
+                        ),
                         ElevatedButton(
                           onPressed: () => provider.loadReviews(),
-                          child: const Text('إعادة المحاولة'),
+                          child: const Text('Retry'),
                         ),
                       ],
                     ),
@@ -77,12 +93,47 @@ class ReviewAndRateScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildRatingSummaryCard(primaryColor, provider),
+                        if (!isEnrolled)
+                          Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: primaryColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              'You must be enrolled in this course to write a review.',
+                              style: TextStyle(
+                                color: primaryColor,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        _buildRatingSummaryCard(
+                          primaryColor,
+                          provider,
+                          cardColor,
+                          textColor,
+                          secondaryTextColor,
+                        ),
                         const SizedBox(height: 20),
-                        _buildFilterAndSortSection(ctx, provider, primaryColor),
+                        _buildFilterAndSortSection(
+                          ctx,
+                          provider,
+                          primaryColor,
+                          cardColor,
+                          textColor,
+                          secondaryTextColor,
+                        ),
                         const SizedBox(height: 16),
                         if (provider.reviews.isEmpty)
-                          const Center(child: Text('لا توجد مراجعات بعد'))
+                          Center(
+                            child: Text(
+                              'No reviews yet',
+                              style: TextStyle(color: secondaryTextColor),
+                            ),
+                          )
                         else
                           ListView.builder(
                             shrinkWrap: true,
@@ -93,6 +144,10 @@ class ReviewAndRateScreen extends StatelessWidget {
                               return _buildReviewCard(
                                 context: context,
                                 review: review,
+                                primaryColor: primaryColor,
+                                cardColor: cardColor,
+                                textColor: textColor,
+                                secondaryTextColor: secondaryTextColor,
                               );
                             },
                           ),
@@ -106,7 +161,6 @@ class ReviewAndRateScreen extends StatelessWidget {
     );
   }
 
-  // نافذة كتابة تقييم (نفسها السابقة ولكن مع provider كـ parameter)
   void _showReviewDialog(BuildContext context, ReviewAndRateProvider provider) {
     int selectedRating = 5;
     TextEditingController reviewController = TextEditingController();
@@ -114,15 +168,23 @@ class ReviewAndRateScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final primaryColor = theme.primaryColor;
+        final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+        final secondaryTextColor =
+            theme.textTheme.bodySmall?.color ?? Colors.grey;
+        final cardColor = theme.cardColor;
+
         return StatefulBuilder(
           builder: (ctx, setState) {
             return AlertDialog(
-              title: const Text('Write a Review'),
+              backgroundColor: cardColor,
+              title: Text('Write a Review', style: TextStyle(color: textColor)),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Your Rating:'),
+                  Text('Your Rating:', style: TextStyle(color: textColor)),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -145,9 +207,11 @@ class ReviewAndRateScreen extends StatelessWidget {
                   TextField(
                     controller: reviewController,
                     maxLines: 3,
-                    decoration: const InputDecoration(
+                    style: TextStyle(color: textColor),
+                    decoration: InputDecoration(
                       hintText: 'Share your experience (optional)',
-                      border: OutlineInputBorder(),
+                      hintStyle: TextStyle(color: secondaryTextColor),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                 ],
@@ -155,7 +219,10 @@ class ReviewAndRateScreen extends StatelessWidget {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Cancel'),
+                  child: Text(
+                    'Cancel',
+                    style: TextStyle(color: secondaryTextColor),
+                  ),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -171,8 +238,8 @@ class ReviewAndRateScreen extends StatelessWidget {
                         SnackBar(
                           content: Text(
                             success
-                                ? 'تم إرسال التقييم بنجاح'
-                                : 'فشل في إرسال التقييم',
+                                ? 'Review submitted successfully'
+                                : 'Failed to submit review',
                           ),
                         ),
                       );
@@ -191,12 +258,15 @@ class ReviewAndRateScreen extends StatelessWidget {
   Widget _buildRatingSummaryCard(
     Color primaryColor,
     ReviewAndRateProvider provider,
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
   ) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
@@ -210,10 +280,10 @@ class ReviewAndRateScreen extends StatelessWidget {
         children: [
           Text(
             provider.averageRating.toStringAsFixed(1),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 48,
               fontWeight: FontWeight.bold,
-              color: Colors.black,
+              color: textColor,
               height: 1.0,
             ),
           ),
@@ -222,8 +292,8 @@ class ReviewAndRateScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(5, (index) {
               final rating = provider.averageRating;
-              final fullStars = rating.floor(); // النجوم المكتملة
-              final hasHalf = (rating - fullStars) >= 0.5; // هل يوجد نصف نجمة؟
+              final fullStars = rating.floor();
+              final hasHalf = (rating - fullStars) >= 0.5;
 
               if (index < fullStars) {
                 return Icon(Icons.star_rounded, color: primaryColor, size: 24);
@@ -245,9 +315,9 @@ class ReviewAndRateScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             'Based on ${provider.totalReviews} reviews',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
-              color: Colors.grey,
+              color: secondaryTextColor,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -256,33 +326,49 @@ class ReviewAndRateScreen extends StatelessWidget {
             '5 Star',
             provider.ratingDistribution[5] ?? 0,
             primaryColor,
+            textColor,
+            secondaryTextColor,
           ),
           _buildRatingBar(
             '4 Star',
             provider.ratingDistribution[4] ?? 0,
             primaryColor,
+            textColor,
+            secondaryTextColor,
           ),
           _buildRatingBar(
             '3 Star',
             provider.ratingDistribution[3] ?? 0,
             primaryColor,
+            textColor,
+            secondaryTextColor,
           ),
           _buildRatingBar(
             '2 Star',
             provider.ratingDistribution[2] ?? 0,
             primaryColor,
+            textColor,
+            secondaryTextColor,
           ),
           _buildRatingBar(
             '1 Star',
             provider.ratingDistribution[1] ?? 0,
             primaryColor,
+            textColor,
+            secondaryTextColor,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildRatingBar(String label, double value, Color primaryColor) {
+  Widget _buildRatingBar(
+    String label,
+    double value,
+    Color primaryColor,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3.0),
       child: Row(
@@ -291,9 +377,9 @@ class ReviewAndRateScreen extends StatelessWidget {
             width: 45,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
-                color: Colors.black87,
+                color: textColor,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -305,7 +391,7 @@ class ReviewAndRateScreen extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: value,
                 minHeight: 8,
-                backgroundColor: const Color(0xFFF3EDFC),
+                backgroundColor: primaryColor.withOpacity(0.1),
                 valueColor: AlwaysStoppedAnimation<Color>(primaryColor),
               ),
             ),
@@ -319,6 +405,9 @@ class ReviewAndRateScreen extends StatelessWidget {
     BuildContext context,
     ReviewAndRateProvider provider,
     Color primaryColor,
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
   ) {
     final filters = [
       'All',
@@ -350,7 +439,7 @@ class ReviewAndRateScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? primaryColor
-                          : const Color(0xFFEFE8FC),
+                          : primaryColor.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -371,18 +460,18 @@ class ReviewAndRateScreen extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           decoration: BoxDecoration(
-            color: const Color(0xFFF6F0FE),
+            color: cardColor,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE8E2F5)),
+            border: Border.all(color: secondaryTextColor.withOpacity(0.3)),
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<String>(
               value: provider.selectedSort,
               isExpanded: true,
               icon: Icon(Icons.keyboard_arrow_down, color: primaryColor),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
-                color: Colors.black87,
+                color: textColor,
                 fontWeight: FontWeight.w500,
               ),
               onChanged: (newValue) {
@@ -406,16 +495,18 @@ class ReviewAndRateScreen extends StatelessWidget {
   Widget _buildReviewCard({
     required BuildContext context,
     required ReviewModel review,
+    required Color primaryColor,
+    required Color cardColor,
+    required Color textColor,
+    required Color secondaryTextColor,
   }) {
-    final primaryColor = Theme.of(context).primaryColor;
-
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade100),
+        border: Border.all(color: secondaryTextColor.withOpacity(0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,16 +522,16 @@ class ReviewAndRateScreen extends StatelessWidget {
                   children: [
                     Text(
                       review.userName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
-                        color: Colors.black87,
+                        color: textColor,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       review.timeAgo,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
                     ),
                   ],
                 ),
@@ -462,14 +553,9 @@ class ReviewAndRateScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               review.reviewText!,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Colors.black87,
-                height: 1.4,
-              ),
+              style: TextStyle(fontSize: 13, color: textColor, height: 1.4),
             ),
           ],
-          // تم حذف سطر الإعجابات بالكامل
         ],
       ),
     );
@@ -491,7 +577,7 @@ class ReviewAndRateScreen extends StatelessWidget {
           .join();
       return CircleAvatar(
         radius: 20,
-        backgroundColor: const Color(0xFFEFE8FC),
+        backgroundColor: primaryColor.withOpacity(0.1),
         child: Text(
           initials,
           style: TextStyle(

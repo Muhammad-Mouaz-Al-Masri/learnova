@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:learnova/core/utils/video_download_service.dart';
-import 'package:learnova/features/HomePage/courses/download_repo.dart';
+import 'package:learnova/features/HomePage/courses/download_repo.dart'
+    hide VideoDownloadService;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DownloadItem {

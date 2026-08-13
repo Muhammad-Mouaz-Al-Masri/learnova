@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:learnova/screens/course/general_download_screen.dart';
 import 'package:learnova/state_mangment/course/video_screen_provider.dart';
 import 'package:learnova/state_mangment/course/download_manager_provider.dart';
+import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:better_player_plus/better_player_plus.dart';
+import 'package:learnova/Models/courses/note_model.dart';
 
 class VideoScreen extends StatelessWidget {
   final String playbackUrl;
@@ -27,10 +29,21 @@ class VideoScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.primaryColor;
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    final dividerColor = theme.dividerColor;
+
     final downloadProvider = context.watch<DownloadManagerProvider>();
-    // إذا كان هناك مسار محلي من شاشة التحميلات، استخدمه مباشرة
     final effectiveLocalPath =
         localPath ?? downloadProvider.getLocalPath(contentId);
+
+    // ✅ الحصول على معرف المستخدم الحالي
+    final authProvider = context.read<AuthProvider>();
+    final currentUserId = authProvider.userModel.id;
 
     return ChangeNotifierProvider(
       create: (_) => VideoScreenProvider(
@@ -38,23 +51,22 @@ class VideoScreen extends StatelessWidget {
         lessonTitle: lessonTitle,
         lessonId: lessonId,
         localPath: effectiveLocalPath,
-      ),
+      )..setCurrentUserId(currentUserId), // ✅ تعيين معرف المستخدم
       child: Scaffold(
-        backgroundColor: const Color(0xFFFDF8FF),
+        backgroundColor: backgroundColor,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          leading: const BackButton(color: Color(0xFF6200EE)),
-          title: const Text(
+          leading: BackButton(color: primaryColor),
+          title: Text(
             'Learnova',
             style: TextStyle(
-              color: Color(0xFF6200EE),
+              color: primaryColor,
               fontWeight: FontWeight.bold,
               fontSize: 22,
             ),
           ),
           actions: [
-            // زر التحميل العلوي (لون محسّن)
             Consumer<DownloadManagerProvider>(
               builder: (context, downloadProvider, child) {
                 final isDownloaded = downloadProvider.isDownloaded(contentId);
@@ -68,9 +80,7 @@ class VideoScreen extends StatelessWidget {
                         : (isDownloading ? Icons.downloading : Icons.download),
                     color: isDownloaded
                         ? Colors.green
-                        : (isDownloading
-                              ? Colors.orange
-                              : const Color(0xFF7C4DFF)), // بنفسجي واضح
+                        : (isDownloading ? Colors.orange : primaryColor),
                   ),
                   onPressed: () async {
                     if (isDownloading || isDownloaded) return;
@@ -87,7 +97,6 @@ class VideoScreen extends StatelessWidget {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('بدأ التحميل')),
                         );
-                        // انتقل إلى شاشة التحميلات ليرى المستخدم التقدم
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -107,14 +116,14 @@ class VideoScreen extends StatelessWidget {
               },
             ),
             IconButton(
-              icon: const Icon(Icons.notifications_none, color: Colors.black87),
+              icon: Icon(Icons.notifications_none, color: textColor),
               onPressed: () {},
             ),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
               child: CircleAvatar(
-                backgroundColor: Color(0xFF7A56F5),
-                child: Text(
+                backgroundColor: primaryColor,
+                child: const Text(
                   'JD',
                   style: TextStyle(color: Colors.white, fontSize: 14),
                 ),
@@ -124,7 +133,6 @@ class VideoScreen extends StatelessWidget {
         ),
         body: Consumer2<VideoScreenProvider, DownloadManagerProvider>(
           builder: (context, videoProvider, downloadProvider, child) {
-            // عند اكتمال التحميل وتوفر مسار محلي، نحدث المشغل
             final newLocalPath = downloadProvider.getLocalPath(contentId);
             if (newLocalPath != null && videoProvider.localPath == null) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,8 +141,8 @@ class VideoScreen extends StatelessWidget {
             }
 
             if (videoProvider.isLoading) {
-              return const Center(
-                child: CircularProgressIndicator(color: Colors.purple),
+              return Center(
+                child: CircularProgressIndicator(color: primaryColor),
               );
             }
 
@@ -167,7 +175,6 @@ class VideoScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // مشغل الفيديو
                   AspectRatio(
                     aspectRatio: 16 / 9,
                     child: videoProvider.playerController != null
@@ -176,7 +183,6 @@ class VideoScreen extends StatelessWidget {
                           )
                         : Container(color: Colors.black),
                   ),
-                  // زر التحميل البارز
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
@@ -213,7 +219,7 @@ class VideoScreen extends StatelessWidget {
                                   ? Colors.green
                                   : (isDownloading
                                         ? Colors.orange
-                                        : const Color(0xFF6200EE)),
+                                        : primaryColor),
                               foregroundColor: Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
@@ -265,7 +271,6 @@ class VideoScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // عنوان الدرس والمعلومات
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
@@ -277,10 +282,10 @@ class VideoScreen extends StatelessWidget {
                             children: [
                               Text(
                                 videoProvider.lessonTitle,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 26,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.black87,
+                                  color: textColor,
                                   height: 1.2,
                                 ),
                               ),
@@ -289,20 +294,19 @@ class VideoScreen extends StatelessWidget {
                                 videoProvider.chapterTitle,
                                 style: TextStyle(
                                   fontSize: 14,
-                                  color: Colors.grey[600],
+                                  color: secondaryTextColor,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        // زر الترجمة
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey.shade300),
+                            border: Border.all(color: dividerColor),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
@@ -312,7 +316,7 @@ class VideoScreen extends StatelessWidget {
                                 'Subtitles',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: Colors.grey[600],
+                                  color: secondaryTextColor,
                                 ),
                               ),
                               const SizedBox(width: 4),
@@ -321,7 +325,7 @@ class VideoScreen extends StatelessWidget {
                                 width: 35,
                                 child: Switch(
                                   value: videoProvider.subtitlesEnabled,
-                                  activeThumbColor: const Color(0xFF6200EE),
+                                  activeThumbColor: primaryColor,
                                   onChanged: videoProvider.toggleSubtitles,
                                 ),
                               ),
@@ -332,36 +336,226 @@ class VideoScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  // التبويبات
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
                       children: [
-                        _buildTabButton(context, videoProvider, 'Overview', 0),
-                        _buildTabButton(context, videoProvider, 'Notes', 1),
-                        _buildTabButton(context, videoProvider, 'Community', 2),
+                        _buildTabButton(
+                          context,
+                          videoProvider,
+                          'My Notes',
+                          0,
+                          primaryColor,
+                          textColor,
+                          secondaryTextColor,
+                        ),
+                        _buildTabButton(
+                          context,
+                          videoProvider,
+                          'Public comments',
+                          1,
+                          primaryColor,
+                          textColor,
+                          secondaryTextColor,
+                        ),
                       ],
                     ),
                   ),
-                  const Divider(height: 1, thickness: 1),
+                  Divider(height: 1, thickness: 1, color: dividerColor),
                   const SizedBox(height: 20),
-                  // محتوى التبويبات (Notes فقط)
-                  if (videoProvider.selectedTabIndex == 1) ...[
-                    // يمكنك إضافة محتوى الملاحظات كما كان سابقاً
+                  if (videoProvider.selectedTabIndex == 0) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'My Private Notes',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                            ),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: () => _showAddNoteDialog(
+                              context,
+                              videoProvider,
+                              true,
+                            ),
+                            icon: const Icon(
+                              Icons.add,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                            label: const Text(
+                              'Add Note',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primaryColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (videoProvider.isLoadingPrivateNotes)
+                      Center(
+                        child: CircularProgressIndicator(color: primaryColor),
+                      )
+                    else if (videoProvider.privateNotesError != null)
+                      Center(
+                        child: Text(
+                          'Error: ${videoProvider.privateNotesError}',
+                          style: TextStyle(color: textColor),
+                        ),
+                      )
+                    else if (videoProvider.privateNotes.isEmpty)
+                      Center(
+                        child: Text(
+                          'لا توجد ملاحظات خاصة بعد',
+                          style: TextStyle(color: secondaryTextColor),
+                        ),
+                      )
+                    else
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: videoProvider.privateNotes.length,
+                        itemBuilder: (context, index) {
+                          final note = videoProvider.privateNotes[index];
+                          return _buildNoteCard(
+                            videoProvider.formatDuration(
+                              Duration(seconds: note.videoTimestampSeconds),
+                            ),
+                            note.noteText,
+                            note.lessonTitle,
+                            primaryColor,
+                            cardColor,
+                            textColor,
+                            secondaryTextColor,
+                            isOwner: videoProvider.isNoteOwner(note),
+                            studentName: note.studentName, // ✅
+                            studentAvatar: note.studentAvatar, // ✅
+                            onMorePressed: () => _showNoteOptions(
+                              context,
+                              videoProvider,
+                              note,
+                              isPrivate: false,
+                            ),
+                          );
+                        },
+                      ),
+                  ] else if (videoProvider.selectedTabIndex == 1) ...[
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Public Notes',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                            ),
+                          ),
+                          ElevatedButton.icon(
+                            onPressed: () => _showAddNoteDialog(
+                              context,
+                              videoProvider,
+                              false,
+                            ),
+                            icon: const Icon(
+                              Icons.add,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                            label: const Text(
+                              'Add Note',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: primaryColor,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (videoProvider.isLoadingNotes)
+                      Center(
+                        child: CircularProgressIndicator(color: primaryColor),
+                      )
+                    else if (videoProvider.notesError != null)
+                      Center(
+                        child: Text(
+                          'Error: ${videoProvider.notesError}',
+                          style: TextStyle(color: textColor),
+                        ),
+                      )
+                    else if (videoProvider.notes.isEmpty)
+                      Center(
+                        child: Text(
+                          'لا توجد ملاحظات عامة بعد',
+                          style: TextStyle(color: secondaryTextColor),
+                        ),
+                      )
+                    else
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: videoProvider.notes.length,
+                        itemBuilder: (context, index) {
+                          final note = videoProvider.notes[index];
+                          return _buildNoteCard(
+                            videoProvider.formatDuration(
+                              Duration(seconds: note.videoTimestampSeconds),
+                            ),
+                            note.noteText,
+                            note.lessonTitle,
+                            primaryColor,
+                            cardColor,
+                            textColor,
+                            secondaryTextColor,
+                            isOwner: videoProvider.isNoteOwner(note),
+                            studentName: note.studentName, // ✅
+                            studentAvatar: note.studentAvatar, // ✅
+                            onMorePressed: () => _showNoteOptions(
+                              context,
+                              videoProvider,
+                              note,
+                              isPrivate: false,
+                            ),
+                          );
+                        },
+                      ),
                   ],
                   const SizedBox(height: 24),
-                  // قسم تقدم الموديول
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
                       'Module Progress',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
+                        color: textColor,
                       ),
                     ),
                   ),
-                  // ... باقي المحتوى كما كان
                 ],
               ),
             );
@@ -376,6 +570,9 @@ class VideoScreen extends StatelessWidget {
     VideoScreenProvider provider,
     String title,
     int index,
+    Color primaryColor,
+    Color textColor,
+    Color secondaryTextColor,
   ) {
     bool isSelected = provider.selectedTabIndex == index;
     return GestureDetector(
@@ -384,19 +581,415 @@ class VideoScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
           border: isSelected
-              ? const Border(
-                  bottom: BorderSide(color: Color(0xFF6200EE), width: 2),
-                )
+              ? Border(bottom: BorderSide(color: primaryColor, width: 2))
               : null,
         ),
         child: Text(
           title,
           style: TextStyle(
-            color: isSelected ? const Color(0xFF6200EE) : Colors.grey,
+            color: isSelected ? primaryColor : secondaryTextColor,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildNoteCard(
+    String timestamp,
+    String description,
+    String lessonTitle,
+    Color primaryColor,
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor, {
+    required bool isOwner,
+    required String studentName, // ✅
+    required String? studentAvatar, // ✅
+    required VoidCallback onMorePressed,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: cardColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: primaryColor.withOpacity(0.05)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    // ✅ صورة الطالب
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundImage:
+                          studentAvatar != null && studentAvatar!.isNotEmpty
+                          ? NetworkImage(studentAvatar!)
+                          : null,
+                      child: studentAvatar == null || studentAvatar!.isEmpty
+                          ? Icon(Icons.person, size: 16, color: primaryColor)
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    // ✅ اسم الطالب
+                    Text(
+                      studentName,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: secondaryTextColor,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // ✅ التوقيت
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: primaryColor.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        timestamp,
+                        style: TextStyle(
+                          color: primaryColor,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (isOwner) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.check_circle,
+                              size: 12,
+                              color: Colors.green,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'You',
+                              style: TextStyle(
+                                color: Colors.green,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                IconButton(
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: secondaryTextColor,
+                    size: 20,
+                  ),
+                  onPressed: onMorePressed,
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              description,
+              style: TextStyle(fontSize: 14, color: textColor, height: 1.4),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              lessonTitle,
+              style: TextStyle(fontSize: 12, color: secondaryTextColor),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddNoteDialog(
+    BuildContext context,
+    VideoScreenProvider videoProvider,
+    bool isPrivate,
+  ) {
+    final noteController = TextEditingController();
+    final timestampController = TextEditingController();
+    final currentPosition =
+        videoProvider.playerController?.videoPlayerController?.value.position;
+    timestampController.text = currentPosition != null
+        ? currentPosition.inSeconds.toString()
+        : '';
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        final theme = Theme.of(dialogContext);
+        final primaryColor = theme.primaryColor;
+        final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+        final secondaryTextColor =
+            theme.textTheme.bodySmall?.color ?? Colors.grey;
+        final cardColor = theme.cardColor;
+
+        return AlertDialog(
+          backgroundColor: cardColor,
+          title: Text(
+            isPrivate ? 'Add Private Note' : 'Add Public Note',
+            style: TextStyle(color: textColor),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                controller: noteController,
+                maxLines: 3,
+                style: TextStyle(color: textColor),
+                decoration: InputDecoration(
+                  hintText: 'Enter your note...',
+                  hintStyle: TextStyle(color: secondaryTextColor),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: timestampController,
+                keyboardType: TextInputType.number,
+                style: TextStyle(color: textColor),
+                decoration: InputDecoration(
+                  labelText: 'Video timestamp (seconds)',
+                  labelStyle: TextStyle(color: secondaryTextColor),
+                  hintText: 'e.g. 120',
+                  hintStyle: TextStyle(color: secondaryTextColor),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: secondaryTextColor),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final noteText = noteController.text.trim();
+                if (noteText.isEmpty) {
+                  return;
+                }
+                final timestamp =
+                    int.tryParse(timestampController.text.trim()) ?? 0;
+                final success = isPrivate
+                    ? await videoProvider.addPrivateNote(noteText, timestamp)
+                    : await videoProvider.addPublicNote(noteText, timestamp);
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        success
+                            ? 'Note added successfully'
+                            : 'Failed to add note',
+                      ),
+                    ),
+                  );
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
+              child: const Text('Save', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showNoteOptions(
+    BuildContext context,
+    VideoScreenProvider provider,
+    NoteModel note, {
+    required bool isPrivate,
+  }) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.primaryColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final cardColor = theme.cardColor;
+
+    final isOwner = provider.isNoteOwner(note);
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isOwner) ...[
+                // ✅ خيارات المالك
+                ListTile(
+                  leading: Icon(Icons.edit, color: primaryColor),
+                  title: Text('Edit Note', style: TextStyle(color: textColor)),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _showEditNoteDialog(context, provider, note);
+                  },
+                ),
+                if (!isPrivate)
+                  ListTile(
+                    leading: Icon(Icons.lock_outline, color: primaryColor),
+                    title: Text(
+                      'Make Private',
+                      style: TextStyle(color: textColor),
+                    ),
+                    onTap: () async {
+                      /*
+                      Navigator.pop(sheetContext);
+                      final success = await provider.makeNotePrivate(note);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              success ? 'Note moved to private' : 'Failed',
+                            ),
+                          ),
+                        );
+                      }
+                   */
+                    },
+                  ),
+                ListTile(
+                  leading: Icon(Icons.delete_outline, color: Colors.red),
+                  title: Text(
+                    'Delete Note',
+                    style: TextStyle(color: Colors.red),
+                  ),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    final success = await provider.deletePublicNote(note);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            success ? 'Note deleted' : 'Failed to delete',
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                ),
+              ] else ...[
+                // ✅ خيارات غير المالك
+                if (!isPrivate)
+                  ListTile(
+                    leading: Icon(
+                      Icons.bookmark_add_outlined,
+                      color: primaryColor,
+                    ),
+                    title: Text(
+                      'Add to My Private Notes',
+                      style: TextStyle(color: textColor),
+                    ),
+                    onTap: () async {
+                      Navigator.pop(sheetContext);
+                      final success = await provider.copyNoteToPrivate(note);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              success ? 'Added to private notes' : 'Failed',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showEditNoteDialog(
+    BuildContext context,
+    VideoScreenProvider provider,
+    NoteModel note,
+  ) {
+    final noteController = TextEditingController(text: note.noteText);
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final primaryColor = theme.primaryColor;
+        final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+        final cardColor = theme.cardColor;
+
+        return AlertDialog(
+          backgroundColor: cardColor,
+          title: Text('Edit Note', style: TextStyle(color: textColor)),
+          content: TextField(
+            controller: noteController,
+            maxLines: 3,
+            style: TextStyle(color: textColor),
+            decoration: const InputDecoration(border: OutlineInputBorder()),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newText = noteController.text.trim();
+                if (newText.isNotEmpty) {
+                  final success = await provider.updatePublicNote(
+                    note,
+                    newText,
+                  );
+                  if (ctx.mounted) {
+                    Navigator.pop(ctx);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          success ? 'Note updated' : 'Update failed',
+                        ),
+                      ),
+                    );
+                  }
+                }
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
+              child: const Text('Save', style: TextStyle(color: Colors.white)),
+            ),
+          ],
+        );
+      },
     );
   }
 }

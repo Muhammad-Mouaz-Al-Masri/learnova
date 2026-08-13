@@ -65,9 +65,13 @@ class DioClient {
     if (RegExp(r'^student\/courses\/category\/\d+$').hasMatch(path)) {
       return true;
     }
-    // student/courses/{id} (تفاصيل كورس) ← أضف هذا الشرط
+    // ❗️ السطر الجديد: أي مسار مثل student/courses/1 يصبح غير عام (يتطلب توكن)
     if (RegExp(r'^student\/courses\/\d+$').hasMatch(path)) {
-      return true;
+      return false;
+    }
+
+    if (RegExp(r'^profile\/\d+$').hasMatch(path)) {
+      return false;
     }
     return false;
   }

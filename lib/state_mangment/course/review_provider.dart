@@ -4,6 +4,8 @@ import 'package:learnova/features/HomePage/courses/review_repo.dart';
 
 class ReviewAndRateProvider extends ChangeNotifier {
   final int courseId;
+  final bool isEnrolled;
+
   List<ReviewModel> _allReviews = [];
   List<ReviewModel> _filteredReviews = [];
   bool _isLoading = false;
@@ -14,7 +16,7 @@ class ReviewAndRateProvider extends ChangeNotifier {
   int _totalReviews = 0;
   Map<int, double> _ratingDistribution = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
 
-  ReviewAndRateProvider({required this.courseId}) {
+  ReviewAndRateProvider({required this.courseId, required this.isEnrolled}) {
     loadReviews();
   }
 
@@ -82,7 +84,6 @@ class ReviewAndRateProvider extends ChangeNotifier {
   void _applyFilters() {
     List<ReviewModel> filtered = List.from(_allReviews);
 
-    // التصفية حسب النجوم
     switch (_selectedFilter) {
       case '5 Stars':
         filtered = filtered.where((r) => r.rating == 5).toList();
@@ -99,11 +100,8 @@ class ReviewAndRateProvider extends ChangeNotifier {
       case '1 Star':
         filtered = filtered.where((r) => r.rating == 1).toList();
         break;
-      default: // 'All'
-        break;
     }
 
-    // الترتيب
     switch (_selectedSort) {
       case 'Latest':
         filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -117,9 +115,16 @@ class ReviewAndRateProvider extends ChangeNotifier {
     }
 
     _filteredReviews = filtered;
+    notifyListeners(); // ✅ تأكيد تحديث الواجهة
   }
 
   Future<bool> submitReview(int rating, String? reviewText) async {
+    if (!isEnrolled) {
+      _error = 'You must be enrolled to write a review.';
+      notifyListeners();
+      return false;
+    }
+
     try {
       await ReviewRepo().submitReview(
         courseId: courseId,

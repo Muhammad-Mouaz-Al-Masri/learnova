@@ -13,13 +13,16 @@ class OtpScreenState extends ChangeNotifier {
   List<String> get otpCode => _otpCode;
   int get focusedIndex => _focusedIndex;
 
+  // ✅ إضافة الخاصية المطلوبة
+  bool get isCodeComplete => _otpCode.every((digit) => digit.isNotEmpty);
+
   void onKeyTap(String value) {
     if (_focusedIndex < codeLength) {
       _otpCode[_focusedIndex] = value;
       if (_focusedIndex < codeLength - 1) {
         _focusedIndex++;
       }
-      notifyListeners();
+      notifyListeners(); // ✅ يحدّث الزر
     }
   }
 
@@ -30,7 +33,7 @@ class OtpScreenState extends ChangeNotifier {
       _focusedIndex--;
       _otpCode[_focusedIndex] = "";
     }
-    notifyListeners();
+    notifyListeners(); // ✅ يحدّث الزر
   }
 
   void setFocusedIndex(int index) {

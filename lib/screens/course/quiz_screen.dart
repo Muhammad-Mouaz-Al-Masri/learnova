@@ -4,29 +4,40 @@ import 'package:provider/provider.dart';
 
 class QuizScreen extends StatelessWidget {
   final int quizId;
-  final String quizTitle; // optional to show
-  final int courseId; // أضف هذا
+  final String quizTitle;
+  final int courseId;
+  final double passingScore;
 
   const QuizScreen({
     super.key,
     required this.quizId,
     required this.quizTitle,
     required this.courseId,
+    required this.passingScore,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryColor = theme.primaryColor;
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    final dividerColor = theme.dividerColor;
 
     return ChangeNotifierProvider(
-      create: (_) => QuizScreenProvider(quizId: quizId, courseId: courseId),
+      create: (_) => QuizScreenProvider(
+        quizId: quizId,
+        courseId: courseId,
+        passingScore: passingScore,
+      ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF8FF),
+        backgroundColor: backgroundColor,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          leading: const BackButton(color: Color(0xFF6200EE)),
+          leading: BackButton(color: primaryColor),
           title: Text(
             'Learnova',
             style: TextStyle(
@@ -48,13 +59,20 @@ class QuizScreen extends StatelessWidget {
         body: Consumer<QuizScreenProvider>(
           builder: (context, quizProvider, child) {
             if (quizProvider.isLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return Center(
+                child: CircularProgressIndicator(color: primaryColor),
+              );
             }
             if (quizProvider.error != null) {
-              return Center(child: Text('Error: ${quizProvider.error}'));
+              return Center(
+                child: Text(
+                  'Error: ${quizProvider.error}',
+                  style: TextStyle(color: textColor),
+                ),
+              );
             }
             if (quizProvider.isSubmitted) {
-              return _buildResultView(quizProvider, primaryColor);
+              return _buildResultView(quizProvider, primaryColor, textColor);
             }
 
             final currentQuestion =
@@ -77,18 +95,19 @@ class QuizScreen extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
+                                Text(
                                   'Quiz Progress',
                                   style: TextStyle(
                                     fontSize: 12,
-                                    color: Colors.grey,
+                                    color: secondaryTextColor,
                                   ),
                                 ),
                                 Text(
                                   'Question ${quizProvider.currentQuestionIndex + 1} of ${quizProvider.totalQuestions}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
+                                    color: textColor,
                                   ),
                                 ),
                               ],
@@ -99,7 +118,7 @@ class QuizScreen extends StatelessWidget {
                                 vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEFE8FC),
+                                color: primaryColor.withOpacity(0.1),
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Row(
@@ -130,7 +149,7 @@ class QuizScreen extends StatelessWidget {
                           child: LinearProgressIndicator(
                             value: quizProvider.progress,
                             minHeight: 6,
-                            backgroundColor: const Color(0xFFE8E2F5),
+                            backgroundColor: dividerColor,
                             valueColor: AlwaysStoppedAnimation<Color>(
                               primaryColor,
                             ),
@@ -140,10 +159,11 @@ class QuizScreen extends StatelessWidget {
                         // Question text
                         Text(
                           currentQuestion.questionText,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                             height: 1.3,
+                            color: textColor,
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -158,6 +178,11 @@ class QuizScreen extends StatelessWidget {
                             text: answers[index].answerText,
                             isSelected: isSelected,
                             onTap: () => quizProvider.selectAnswer(index),
+                            primaryColor: primaryColor,
+                            cardColor: cardColor,
+                            textColor: textColor,
+                            secondaryTextColor: secondaryTextColor,
+                            dividerColor: dividerColor,
                           );
                         }),
                         const SizedBox(height: 20),
@@ -201,15 +226,21 @@ class QuizScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              Icon(Icons.chevron_right, color: Colors.white),
+                              const Icon(
+                                Icons.chevron_right,
+                                color: Colors.white,
+                              ),
                             ],
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
-                      const Text(
+                      Text(
                         'Focus Mode Active • Powered by Learnova Intelligence',
-                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: secondaryTextColor,
+                        ),
                       ),
                     ],
                   ),
@@ -228,8 +259,12 @@ class QuizScreen extends StatelessWidget {
     required String text,
     required bool isSelected,
     required VoidCallback onTap,
+    required Color primaryColor,
+    required Color cardColor,
+    required Color textColor,
+    required Color secondaryTextColor,
+    required Color dividerColor,
   }) {
-    final primaryColor = Theme.of(context).primaryColor;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
@@ -239,10 +274,10 @@ class QuizScreen extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           decoration: BoxDecoration(
-            color: isSelected ? primaryColor : Colors.white,
+            color: isSelected ? primaryColor : cardColor,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isSelected ? primaryColor : Colors.grey.shade200,
+              color: isSelected ? primaryColor : dividerColor,
               width: 1.5,
             ),
             boxShadow: isSelected
@@ -250,7 +285,7 @@ class QuizScreen extends StatelessWidget {
                     BoxShadow(
                       color: primaryColor.withOpacity(0.3),
                       blurRadius: 8,
-                      offset: Offset(0, 4),
+                      offset: const Offset(0, 4),
                     ),
                   ]
                 : [],
@@ -263,7 +298,7 @@ class QuizScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? Colors.white.withOpacity(0.2)
-                      : const Color(0xFFF3EDFC),
+                      : primaryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
@@ -272,7 +307,7 @@ class QuizScreen extends StatelessWidget {
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
-                      color: isSelected ? Colors.white : Colors.black87,
+                      color: isSelected ? Colors.white : textColor,
                     ),
                   ),
                 ),
@@ -284,7 +319,7 @@ class QuizScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: isSelected ? Colors.white : Colors.black87,
+                    color: isSelected ? Colors.white : textColor,
                   ),
                 ),
               ),
@@ -297,7 +332,11 @@ class QuizScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildResultView(QuizScreenProvider quizProvider, Color primaryColor) {
+  Widget _buildResultView(
+    QuizScreenProvider quizProvider,
+    Color primaryColor,
+    Color textColor,
+  ) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -306,12 +345,16 @@ class QuizScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Quiz Completed!',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.bold,
+              color: textColor,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
             'Your Score: ${quizProvider.score}/${quizProvider.totalQuestions}',
-            style: TextStyle(fontSize: 18),
+            style: TextStyle(fontSize: 18, color: textColor),
           ),
         ],
       ),

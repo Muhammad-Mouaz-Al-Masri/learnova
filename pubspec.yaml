@@ -87,7 +87,8 @@ flutter:
     - assets/animations/Ai-powered marketing tools abstract.json
     - assets/animations/Knowledge.json
     - assets/animations/learning.json
-
+    - assets/audio/correct-.mp3
+    - assets/audio/wrong-answer.mp3
     - assets/logo.png
     - assets/3.png
     - assets/audio/WelcomingAudio.wav

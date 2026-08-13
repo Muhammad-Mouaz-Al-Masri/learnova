@@ -6,7 +6,7 @@ import 'package:learnova/state_mangment/course/course_details_provider.dart';
 import 'package:learnova/Models/courses/course.dart';
 
 class FilterResultsScreen extends StatelessWidget {
-  const FilterResultsScreen({Key? key}) : super(key: key);
+  const FilterResultsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
