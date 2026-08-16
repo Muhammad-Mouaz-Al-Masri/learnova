@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:learnova/Models/courses/certificate_model.dart';
 import 'package:learnova/core/network/api_services.dart';
+import 'package:learnova/core/utils/pref_helper.dart';
 
 class CertificatesScreenProvider extends ChangeNotifier {
   final ApiServices _api = ApiServices();
-/*
+
   bool _isLoading = false;
   String? _error;
   String _studentName = '';
@@ -54,7 +56,13 @@ class CertificatesScreenProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // ✅ طباعة التوكن للتحقق
+      final token = await PrefHelper.getToken();
+      debugPrint('🔑 Token for certificates: $token');
+
       final result = await _api.get('student/certificates');
+      debugPrint('✅ Certificates response: $result');
+
       final data = result['data'];
       _studentName = data['student_name'] ?? '';
       _totalEarned = data['certificates_count'] ?? 0;
@@ -62,55 +70,18 @@ class CertificatesScreenProvider extends ChangeNotifier {
       _certificates = certsJson
           .map((e) => CertificateModel.fromJson(e as Map<String, dynamic>))
           .toList();
+
+      debugPrint('📊 Certificates loaded: ${_certificates.length}');
+      debugPrint('👤 Student: $_studentName');
+      debugPrint('🏆 Total: $_totalEarned');
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {
+      debugPrint('❌ Certificates error: $e');
       _error = e.toString();
       _isLoading = false;
       notifyListeners();
     }
   }
-
-  /// تحميل صورة المعاينة من ملف PDF – طريقة آمنة ومضمونة
-  Future<void> loadCertificateImage(CertificateModel cert) async {
-    if (cert.imageBytes != null || cert.isLoadingImage) return;
-
-    cert.isLoadingImage = true;
-    notifyListeners();
-
-    try {
-      // 1. تحميل PDF إلى ملف مؤقت
-      final dio = Dio();
-      final dir = await getTemporaryDirectory();
-      final filePath = '${dir.path}/cert_${cert.id}.pdf';
-
-      final file = File(filePath);
-      if (!await file.exists()) {
-        await dio.download(cert.downloadUrl, filePath);
-      }
-
-      // 2. فتح المستند باستخدام pdfx المحددة بـ prefix
-      final document = await pdfx.PdfDocument.openFile(filePath);
-
-      // 3. استخراج الصفحة الأولى كصورة
-      final page = await document.getPage(1);
-      final pageImage = await page.render(
-        width: page.width * 2, // مضاعفة الدقة للحصول على جودة أعلى
-        height: page.height * 2,
-        format: pdfx.PdfPageImageFormat.png,
-      );
-      await page.close();
-      await document.close();
-
-      // 4. الحصول على البايتات المباشرة للصورة
-      if (pageImage != null) {
-        cert.imageBytes = pageImage.bytes;
-      }
-    } catch (e) {
-      debugPrint('Error loading certificate image: $e');
-    } finally {
-      cert.isLoadingImage = false;
-      notifyListeners();
-    }
-  }*/
 }

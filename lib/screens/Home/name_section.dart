@@ -1,34 +1,60 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
+import 'package:provider/provider.dart';
 
 class NameSection extends StatelessWidget {
   const NameSection({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final firstName = auth.userModel.firstName;
-    final displayName = firstName.isNotEmpty
-        ? firstName
-        : 'Our guest';
+    final theme = Theme.of(context);
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    final primaryColor = theme.primaryColor;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // ✅ الحصول على AuthProvider
+    final authProvider = context.watch<AuthProvider>();
+    final userModel = authProvider.userModel;
+
+    // ✅ استخراج الاسم
+    String displayName = 'Guest';
+    if (userModel != null && userModel.fullName.isNotEmpty) {
+      displayName = userModel.fullName.split(' ').first; // الاسم الأول
+    }
+
+    return Row(
       children: [
-        Text(
-          'Hello, $displayName! Ready to\nlearn?',
-          style: const TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-            height: 1.2,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hello, $displayName 👋',
+                style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                  color: textColor,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Ready to learn something new today?',
+                style: TextStyle(fontSize: 13, color: secondaryTextColor),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 6),
-        Text(
-          'Your daily dose of intelligence awaits.',
-          style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+        // ✅ صورة المستخدم
+        CircleAvatar(
+          radius: 24,
+          backgroundColor: primaryColor.withOpacity(0.1),
+          backgroundImage:
+              userModel?.avatarUrl != null && userModel!.avatarUrl!.isNotEmpty
+              ? NetworkImage(userModel.avatarUrl!)
+              : null,
+          child: userModel?.avatarUrl == null || userModel!.avatarUrl!.isEmpty
+              ? Icon(Icons.person, color: primaryColor)
+              : null,
         ),
       ],
     );

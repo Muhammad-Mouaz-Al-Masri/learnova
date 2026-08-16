@@ -14,6 +14,29 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
+
+        // ✅ مرايا Aliyun
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
+        maven { url = uri("https://maven.aliyun.com/repository/central") }
+        maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
+
+        // ✅ مستودع محرك Flutter
+        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
+    repositories {
+        google()
+        mavenCentral()
+
+        // ✅ مرايا Aliyun
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
+        maven { url = uri("https://maven.aliyun.com/repository/central") }
+
+        // ✅ مستودع محرك Flutter
+        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
     }
 }
 

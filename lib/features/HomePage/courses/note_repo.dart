@@ -5,7 +5,6 @@ import 'package:learnova/core/network/api_services.dart';
 class NoteRepo {
   final ApiServices apiServices = ApiServices();
 
-  // ✅ جلب الملاحظات العامة لدرس معين
   Future<List<NoteModel>> getPublicNotes(int lessonId) async {
     try {
       final result = await apiServices.get(
@@ -18,7 +17,6 @@ class NoteRepo {
     }
   }
 
-  // ✅ جلب جميع الملاحظات الخاصة
   Future<List<NoteModel>> getPrivateNotes() async {
     try {
       final result = await apiServices.get('student/lessons/notes/private');
@@ -29,7 +27,6 @@ class NoteRepo {
     }
   }
 
-  // ✅ إضافة ملاحظة جديدة (عامة أو خاصة)
   Future<NoteModel> addNote({
     required int lessonId,
     required String noteText,
@@ -45,61 +42,68 @@ class NoteRepo {
         'is_private': isPrivate ? 1 : 0,
       },
     );
-    // ✅ التعامل مع الاستجابة التي قد تحتوي على student كائن
     return NoteModel.fromJson(response.data['data']);
   }
 
-  // ✅ تعديل ملاحظة
+  // ✅ تعديل ملاحظة باستخدام note_id
   Future<bool> updateNote({
     required int noteId,
     required String noteText,
   }) async {
     try {
-      await apiServices.put('student/notes/$noteId', {'note_text': noteText});
+      debugPrint(
+        '📝 PUT request to: student/notes/$noteId?note_text=$noteText',
+      );
+      await apiServices.put(
+        'student/notes/$noteId',
+        {},
+        queryParameters: {'note_text': noteText},
+      );
+      debugPrint('✅ Note updated successfully');
       return true;
     } catch (e) {
-      debugPrint('Error updating note: $e');
+      debugPrint('❌ Error updating note: $e');
       return false;
     }
   }
 
-  // ✅ حذف ملاحظة
+  // ✅ حذف ملاحظة باستخدام note_id
   Future<bool> deleteNote({required int noteId}) async {
     try {
+      debugPrint('🗑️ DELETE request to: student/notes/$noteId');
       await apiServices.delet('student/notes/$noteId', {});
+      debugPrint('✅ Note deleted successfully');
       return true;
     } catch (e) {
-      debugPrint('Error deleting note: $e');
+      debugPrint('❌ Error deleting note: $e');
       return false;
     }
   }
 
-  // ✅ تحويل ملاحظة عامة إلى خاصة
-  Future<bool> makeNotePrivate({required int noteId}) async {
-    try {
-      await apiServices.put('student/notes/$noteId', {'is_private': 1});
-      return true;
-    } catch (e) {
-      debugPrint('Error making note private: $e');
-      return false;
-    }
-  }
-
+  // ✅ نسخ ملاحظة إلى الملاحظات الخاصة
   // ✅ نسخ ملاحظة إلى الملاحظات الخاصة
   Future<NoteModel> copyToPrivateNotes({
     required int lessonId,
     required String noteText,
     required int videoTimestampSeconds,
   }) async {
-    final response = await apiServices.post(
-      'student/lessons/$lessonId/notes',
-      null,
-      queryParameters: {
-        'note_text': noteText,
-        'video_timestamp_seconds': videoTimestampSeconds,
-        'is_private': 1,
-      },
-    );
-    return NoteModel.fromJson(response.data['data']);
+    try {
+      debugPrint('📝 Copying note to private - lessonId: $lessonId');
+      final response = await apiServices.post(
+        'student/lessons/$lessonId/notes',
+        null,
+        queryParameters: {
+          'note_text': noteText,
+          'video_timestamp_seconds': videoTimestampSeconds,
+          'is_private': 1,
+        },
+      );
+      debugPrint('✅ Note copied to private successfully');
+      debugPrint('🔍 Response: ${response.data}');
+      return NoteModel.fromJson(response.data['data']);
+    } catch (e) {
+      debugPrint('❌ Error copying note to private: $e');
+      rethrow;
+    }
   }
 }

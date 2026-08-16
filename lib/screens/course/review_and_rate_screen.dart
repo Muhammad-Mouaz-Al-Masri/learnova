@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:learnova/core/config/api_config.dart'; // ✅ إضافة
 import 'package:learnova/state_mangment/course/review_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:learnova/Models/courses/review_model.dart';
@@ -566,7 +567,7 @@ class ReviewAndRateScreen extends StatelessWidget {
       return CircleAvatar(
         radius: 20,
         backgroundImage: NetworkImage(
-          'http://10.0.2.2:8000/storage/${review.userImage}',
+          '${ApiConfig.storageBaseUrl}/storage/${review.userImage}', // ✅
         ),
       );
     } else {

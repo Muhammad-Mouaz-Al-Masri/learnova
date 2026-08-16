@@ -1,21 +1,34 @@
-import 'package:json_annotation/json_annotation.dart';
+// lib/Models/notifications/notification_model.dart
 
-part 'notification_model.g.dart';
-
-@JsonSerializable()
 class NotificationModel {
-  final String title;
-  final String body;
-  final String type;
+  final String id;
+  final String? title;
+  final String? body;
+  final String? type;
+  final String? readAt;
+  final String createdAt;
+  final Map<String, dynamic>? data;
 
   NotificationModel({
-    required this.title,
-    required this.body,
-    required this.type,
+    required this.id,
+    this.title,
+    this.body,
+    this.type,
+    this.readAt,
+    required this.createdAt,
+    this.data,
   });
 
-  factory NotificationModel.fromJson(Map<String, dynamic> json) =>
-      _$NotificationModelFromJson(json);
-
-  Map<String, dynamic> toJson() => _$NotificationModelToJson(this);
+  factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    final data = json['data'] as Map<String, dynamic>? ?? {};
+    return NotificationModel(
+      id: json['id']?.toString() ?? '',
+      title: data['title'] ?? json['title'] ?? 'Notification',
+      body: data['body'] ?? json['body'] ?? '',
+      type: data['type'] ?? json['type'] ?? '',
+      readAt: json['read_at'],
+      createdAt: json['created_at'] ?? '',
+      data: data,
+    );
+  }
 }

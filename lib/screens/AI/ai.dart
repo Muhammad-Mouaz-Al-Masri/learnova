@@ -1,317 +1,267 @@
+// lib/screens/AI/ai.dart
+
 import 'package:flutter/material.dart';
+import 'package:learnova/screens/chat/ChatMessageModel.dart';
 import 'package:learnova/state_mangment/AI/ai_state.dart';
 import 'package:provider/provider.dart';
 
-class AI extends StatelessWidget {
+class AI extends StatefulWidget {
+  final int currentUserId; // ✅ نمرر معرف المستخدم
+
+  const AI({super.key, required this.currentUserId});
+
+  @override
+  State<AI> createState() => _AIState();
+}
+
+class _AIState extends State<AI> {
   final TextEditingController _controller = TextEditingController();
 
-  AI({super.key});
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    // الألوان المستوحاة من التصميم المرفق
-    const primaryPurple = Color(0xFF6200EE);
-    const textPurple = Color(0xFF4A148C);
-    const bgLightPurple = Color(0xFFF3E5F5);
-    const scaffoldBg = Color(0xFFF9F8FC);
+    final theme = Theme.of(context);
+    final primaryPurple = theme.primaryColor;
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
 
-    return Scaffold(
-      backgroundColor: scaffoldBg,
-      appBar: AppBar(
-        backgroundColor: scaffoldBg,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        title: Row(
+    return ChangeNotifierProvider(
+      create: (_) => AIState(currentUserId: widget.currentUserId),
+      child: Scaffold(
+        backgroundColor: backgroundColor,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: IconButton(
+            icon: Icon(Icons.arrow_back, color: textColor),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: primaryPurple.withOpacity(0.1),
+                child: Icon(
+                  Icons.smart_toy_outlined,
+                  color: primaryPurple,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                'AI Tutor',
+                style: TextStyle(
+                  color: textColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 20,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: Icon(Icons.notifications_none_outlined, color: textColor),
+              onPressed: () {},
+            ),
+          ],
+        ),
+        body: Column(
           children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: Colors.grey[800],
-              // هنا يمكنك وضع صورة الـ Avatar الخاصة بالتطبيق
-              child: const Icon(
-                Icons.smart_toy_outlined,
-                color: Colors.white,
-                size: 20,
+            Expanded(
+              child: Consumer<AIState>(
+                builder: (context, state, child) {
+                  if (state.isLoading) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
+                  if (state.error != null) {
+                    return Center(child: Text('Error: ${state.error}'));
+                  }
+
+                  if (state.messages.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'ابدأ المحادثة مع مساعدك الذكي',
+                        style: TextStyle(color: secondaryTextColor),
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    itemCount: state.messages.length,
+                    itemBuilder: (context, index) {
+                      final message = state.messages[index];
+                      final isMe = message.userId == state.currentUserId;
+                      return _buildMessageBubble(
+                        message: message,
+                        isMe: isMe,
+                        primaryPurple: primaryPurple,
+                        cardColor: cardColor,
+                        textColor: textColor,
+                        secondaryTextColor: secondaryTextColor,
+                      );
+                    },
+                  );
+                },
               ),
             ),
-            const SizedBox(width: 12),
-            const Text(
-              "Learnova",
-              style: TextStyle(
-                color: textPurple,
-                fontWeight: FontWeight.bold,
-                fontSize: 22,
+            Padding(
+              padding: const EdgeInsets.only(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                top: 8,
+              ),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: cardColor,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        Icons.add_circle_outline,
+                        color: secondaryTextColor,
+                      ),
+                      onPressed: () {},
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        style: TextStyle(color: textColor),
+                        decoration: InputDecoration(
+                          hintText: 'اسأل مساعدك الذكي...',
+                          hintStyle: TextStyle(color: secondaryTextColor),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                    Consumer<AIState>(
+                      builder: (context, state, child) {
+                        return GestureDetector(
+                          onTap: state.isSending
+                              ? null
+                              : () {
+                                  final text = _controller.text.trim();
+                                  if (text.isNotEmpty) {
+                                    state.sendMessage(text);
+                                    _controller.clear();
+                                  }
+                                },
+                          child: CircleAvatar(
+                            radius: 20,
+                            backgroundColor: primaryPurple,
+                            child: state.isSending
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.send_rounded,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(
-              Icons.notifications_none_outlined,
-              color: textPurple,
-            ),
-            onPressed: () {},
-          ),
-        ],
       ),
-      body: Column(
+    );
+  }
+
+  Widget _buildMessageBubble({
+    required ChatMessageModel message,
+    required bool isMe,
+    required Color primaryPurple,
+    required Color cardColor,
+    required Color textColor,
+    required Color secondaryTextColor,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: isMe
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // منطقة الرسائل
-          Expanded(
-            child: Consumer<AIState>(
-              builder: (context, state, child) => ListView.builder(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                itemCount: state.messages.length,
-                itemBuilder: (context, index) {
-                  final msg = state.messages[index];
-
-                  if (msg.isUser) {
-                    // تصميم رسالة المستخدم (الجهة اليمنى بالتصميم / فقاعة بيضاء)
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(
-                              right: 8.0,
-                              bottom: 4,
-                            ),
-                            child: Text(
-                              "You • 1m ago",
-                              style: TextStyle(
-                                color: Colors.grey[600],
-                                fontSize: 11,
-                              ),
-                            ),
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Container(
-                              constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.of(context).size.width * 0.75,
-                              ),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                border: Border.all(
-                                  color: Colors.grey.withOpacity(0.2),
-                                ),
-                                borderRadius: const BorderRadius.only(
-                                  topLeft: Radius.circular(16),
-                                  bottomLeft: Radius.circular(16),
-                                  bottomRight: Radius.circular(16),
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.01),
-                                    blurRadius: 4,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Text(
-                                msg.text,
-                                style: const TextStyle(
-                                  color: Colors.black87,
-                                  fontSize: 15,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  } else {
-                    // تصميم رسالة الـ AI (الجهة اليسرى / فقاعة بنفسجية خفيفة)
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8.0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.psychology,
-                                color: primaryPurple,
-                                size: 18,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                "AI Tutor • Just now",
-                                style: TextStyle(
-                                  color: Colors.grey[600],
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Container(
-                              constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.of(context).size.width * 0.75,
-                              ),
-                              padding: const EdgeInsets.all(16),
-                              decoration: const BoxDecoration(
-                                color: bgLightPurple,
-                                borderRadius: BorderRadius.only(
-                                  topRight: Radius.circular(16),
-                                  bottomLeft: Radius.circular(16),
-                                  bottomRight: Radius.circular(16),
-                                ),
-                              ),
-                              child: Text(
-                                msg.text,
-                                style: const TextStyle(
-                                  color: textPurple,
-                                  fontSize: 15,
-                                  height: 1.4,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-                },
-              ),
+          if (!isMe) ...[
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: primaryPurple.withOpacity(0.1),
+              child: Icon(Icons.psychology, color: primaryPurple, size: 18),
             ),
-          ),
-
-          // حالة التفكير (Thinking...) تظهر فوق حقل الإدخال مباشرة
-          Consumer<AIState>(
-            builder: (context, state, child) {
-              if (!state.isLoading) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20.0,
-                  vertical: 8.0,
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: isMe
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.start,
+              children: [
+                Text(
+                  message.senderName.isNotEmpty
+                      ? message.senderName
+                      : (isMe ? 'You' : 'AI'),
+                  style: TextStyle(fontSize: 11, color: secondaryTextColor),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.psychology,
-                      color: primaryPurple,
-                      size: 18,
+                const SizedBox(height: 4),
+                Container(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.75,
+                  ),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isMe ? primaryPurple : cardColor,
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(16),
+                      topRight: const Radius.circular(16),
+                      bottomLeft: Radius.circular(isMe ? 16 : 0),
+                      bottomRight: Radius.circular(isMe ? 0 : 16),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      "AI Tutor is thinking...",
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 13,
-                        fontStyle: FontStyle.italic,
-                      ),
+                  ),
+                  child: Text(
+                    message.body,
+                    style: TextStyle(
+                      color: isMe ? Colors.white : textColor,
+                      fontSize: 15,
+                      height: 1.4,
                     ),
-                  ],
+                  ),
                 ),
-              );
-            },
-          ),
-
-          // حقل الإدخال المصمم على شكل كبسولة أنيقة
-          Padding(
-            padding: const EdgeInsets.only(
-              left: 16.0,
-              right: 16.0,
-              bottom: 20.0,
-              top: 8.0,
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(30),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(
-                      Icons.add_circle_outline,
-                      color: Colors.grey[600],
-                    ),
-                    onPressed: () {},
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      decoration: InputDecoration(
-                        hintText: "Ask your tutor anything...",
-                        hintStyle: TextStyle(
-                          color: Colors.grey[400],
-                          fontSize: 15,
-                        ),
-                        border: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                        ),
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.mic_none_outlined,
-                      color: Colors.grey[600],
-                    ),
-                    onPressed: () {},
-                  ),
-                  const SizedBox(width: 4),
-                  Consumer<AIState>(
-                    builder: (context, state, child) {
-                      return GestureDetector(
-                        onTap: state.isLoading
-                            ? null
-                            : () {
-                                if (_controller.text.trim().isNotEmpty) {
-                                  context.read<AIState>().sendMessage(
-                                    _controller.text.trim(),
-                                  );
-                                  _controller.clear();
-                                }
-                              },
-                        child: CircleAvatar(
-                          radius: 20,
-                          backgroundColor: primaryPurple,
-                          child: state.isLoading
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                      Colors.white,
-                                    ),
-                                  ),
-                                )
-                              : const Icon(
-                                  Icons.send_rounded,
-                                  color: Colors.white,
-                                  size: 18,
-                                ),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 4),
-                ],
-              ),
+              ],
             ),
           ),
         ],

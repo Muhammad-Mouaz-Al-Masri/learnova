@@ -1,4 +1,3 @@
-// for base64 if needed, but we'll use multipart
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -43,11 +42,12 @@ class AuthRepo {
       }
 
       final response = await apiServices.post('register', formData);
-      return AuthRespond.fromJson(response.data);
+      // ✅ response هو Map (apiServices.post يرجع response.data)
+      return AuthRespond.fromJson(response);
     } on DioException catch (e) {
-      ApiExceptions.handeError(e);
+      debugPrint('❌ DioException in postAuth: ${ApiExceptions.handeError(e)}');
     } catch (e) {
-      debugPrint('Unexpected error: $e');
+      debugPrint('❌ Unexpected error in postAuth: $e');
     }
     return null;
   }
@@ -62,7 +62,7 @@ class AuthRepo {
     required String password,
     required String password_confirmed,
     required String otp,
-    Uint8List? imageBytes, // اختياري
+    Uint8List? imageBytes,
   }) async {
     try {
       FormData formData = FormData.fromMap({
@@ -91,15 +91,16 @@ class AuthRepo {
         queryParameters: {"email": email, "otp_code": otp},
       );
 
-      final authRespond = AuthRespond.fromJson(response.data);
+      // ✅ response هو Map
+      final authRespond = AuthRespond.fromJson(response);
       if (authRespond.token != null) {
         await PrefHelper.saveToken(authRespond.token!);
       }
       return authRespond;
     } on DioException catch (e) {
-      ApiExceptions.handeError(e);
+      debugPrint('❌ DioException in verifyOtp: ${ApiExceptions.handeError(e)}');
     } catch (e) {
-      debugPrint('Unexpected error in verifyOtp: $e');
+      debugPrint('❌ Unexpected error in verifyOtp: $e');
     }
     return null;
   }

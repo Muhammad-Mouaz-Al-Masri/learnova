@@ -1,61 +1,216 @@
 import 'package:flutter/material.dart';
-import 'package:learnova/Models/messages/chat_Message.dart';
+import 'package:learnova/core/services/realtime_service.dart';
+import 'package:learnova/screens/chat/ChatMessageModel.dart';
+import 'package:learnova/screens/chat/ChatRepo.dart';
+import 'package:learnova/screens/chat/conversation_model.dart';
 
 class CourseChatState extends ChangeNotifier {
-  // قائمة تجريبية تحتوي على الرسائل الظاهرة في الصورة
-  final List<ChatMessage> _messages = [
-    ChatMessage(
-      id: '1',
-      senderName: 'Elena Rodriguez',
-      text:
-          'Has anyone managed to step the correlation between funnel platforms and conversion evolution discussed in Chapter 4?',
-      timestamp: '10:42 AM',
-      isMe: false,
-    ),
-    ChatMessage(
-      id: '2',
-      senderName: 'Marcus Conn',
-      text:
-          "I'm quite standard. I'm struggling with the 'Fashion Learning' model application here. It feels like we're missing a practical link.",
-      timestamp: '10:45 AM',
-      isMe: false,
-    ),
-    ChatMessage(
-      id: '3',
-      senderName: 'AI Quiz Summary',
-      text:
-          "To bridge Elena and Marcus's points, the model in Dynamic Flipping, Chapter 4, argues that low invitation tariffs combined with 'lagged' thoroughly dynamic learning allows the decision tree to align, raising together productivity to occur 12% faster than alternative exposure.",
-      timestamp: '10:46 AM',
-      isMe: false,
-      type: MessageType.aiSummary,
-      actionButtons: ['View Diagram', 'Explain More'],
-    ),
-    ChatMessage(
-      id: '4',
-      senderName: 'You',
-      text:
-          'Thanks for the clarification, AI tutor! That makes much more sense. I\'ll check out the linking diagram you mentioned yesterday.',
-      timestamp: '10:47 AM',
-      isMe: true,
-    ),
-  ];
+  final ChatRepo _repo = ChatRepo();
+  bool _disposed = false;
 
-  List<ChatMessage> get messages => List.unmodifiable(_messages);
+  List<ConversationModel> _conversations = [];
+  List<ChatMessageModel> _messages = [];
+  List<ChatMessageModel> _pinnedMessages = [];
 
-  // دالة إرسال رسالة جديدة
-  void sendMessage(String text) {
+  bool _isLoadingConversations = false;
+  bool _isLoadingMessages = false;
+  String? _error;
+
+  List<ConversationModel> get conversations => _conversations;
+  List<ChatMessageModel> get messages => _messages;
+  List<ChatMessageModel> get pinnedMessages => _pinnedMessages;
+  bool get isLoadingConversations => _isLoadingConversations;
+  bool get isLoadingMessages => _isLoadingMessages;
+  String? get error => _error;
+
+  int _currentUserId = 0;
+
+  int get currentUserId => _currentUserId;
+
+  void setCurrentUserId(int userId) {
+    _currentUserId = userId;
+    notifyListeners();
+  }
+
+  Future<void> loadConversations() async {
+    if (_disposed) return;
+    _isLoadingConversations = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _conversations = await _repo.getConversations();
+      if (_disposed) return;
+      _isLoadingConversations = false;
+      notifyListeners();
+    } catch (e) {
+      if (_disposed) return;
+      _error = e.toString();
+      _isLoadingConversations = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMessages(int conversationId) async {
+    if (_disposed) return;
+    _isLoadingMessages = true;
+    _error = null;
+    notifyListeners();
+    try {
+      _messages = (await _repo.getMessages(conversationId)).reversed.toList();
+      _pinnedMessages = await _repo.getPinnedMessages(conversationId);
+      if (_disposed) return;
+      _isLoadingMessages = false;
+      notifyListeners();
+    } catch (e) {
+      if (_disposed) return;
+      _error = e.toString();
+      _isLoadingMessages = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> sendMessage(int conversationId, String text) async {
     if (text.trim().isEmpty) return;
+    try {
+      await _repo.sendMessage(conversationId: conversationId, body: text);
+      await loadMessages(conversationId);
+    } catch (e) {
+      debugPrint('❌ sendMessage error: $e');
+    }
+  }
 
-    final newMessage = ChatMessage(
-      id: DateTime.now().toString(),
-      senderName: 'You',
-      text: text,
-      timestamp:
-          '${TimeOfDay.now().hour}:${TimeOfDay.now().minute.toString().padLeft(2, '0')}',
-      isMe: true,
-    );
+  Future<ConversationModel?> createSupportConversation() async {
+    try {
+      final conversation = await _repo.createSupportConversation();
+      await loadConversations();
+      return conversation;
+    } catch (e) {
+      debugPrint('❌ createSupportConversation error: $e');
+      return null;
+    }
+  }
 
-    _messages.add(newMessage);
-    notifyListeners(); // إشعار الواجهة لإعادة البناء وعرض الرسالة الجديدة
+  Future<int?> createComplaintAndSend({
+    required String complaintText,
+    required String subjectType,
+    required int subjectId,
+  }) async {
+    try {
+      final conversation = await _repo.createComplaintConversation(
+        content: complaintText,
+        subjectType: subjectType,
+        subjectId: subjectId,
+      );
+
+      await loadConversations();
+      return conversation.id;
+    } catch (e) {
+      debugPrint('❌ createComplaintAndSend error: $e');
+      return null;
+    }
+  }
+
+  Future<int?> createGeneralComplaint({required String complaintText}) async {
+    try {
+      final conversation = await _repo.createComplaintConversation(
+        content: complaintText,
+      );
+      await loadConversations();
+      return conversation.id;
+    } catch (e) {
+      debugPrint('❌ createGeneralComplaint error: $e');
+      return null;
+    }
+  }
+
+  Future<void> toggleLike(int messageId) async {
+    try {
+      await _repo.toggleLike(messageId);
+      final index = _messages.indexWhere((m) => m.id == messageId);
+      if (index != -1) {
+        final message = _messages[index];
+        final updatedMessage = ChatMessageModel(
+          id: message.id,
+          conversationId: message.conversationId,
+          userId: message.userId,
+          body: message.body,
+          isEdited: message.isEdited,
+          isPinned: message.isPinned,
+          isAiResponse: message.isAiResponse,
+          createdAt: message.createdAt,
+          senderName: message.senderName,
+          senderAvatarUrl: message.senderAvatarUrl,
+          likesCount: message.isLiked
+              ? message.likesCount - 1
+              : message.likesCount + 1,
+          isLiked: !message.isLiked,
+          teacherReply: message.teacherReply,
+        );
+        _messages[index] = updatedMessage;
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('❌ toggleLike state error: $e');
+    }
+  }
+
+  Future<void> editMessage({
+    required int messageId,
+    required String newBody,
+  }) async {
+    try {
+      await _repo.editMessage(messageId: messageId, newBody: newBody);
+      final index = _messages.indexWhere((m) => m.id == messageId);
+      if (index != -1) {
+        final message = _messages[index];
+        final updated = ChatMessageModel(
+          id: message.id,
+          conversationId: message.conversationId,
+          userId: message.userId,
+          body: newBody,
+          isEdited: true,
+          isPinned: message.isPinned,
+          isAiResponse: message.isAiResponse,
+          createdAt: message.createdAt,
+          senderName: message.senderName,
+          senderAvatarUrl: message.senderAvatarUrl,
+          likesCount: message.likesCount,
+          isLiked: message.isLiked,
+          teacherReply: message.teacherReply,
+        );
+        _messages[index] = updated;
+        notifyListeners();
+      }
+    } catch (e) {
+      debugPrint('❌ editMessage state error: $e');
+    }
+  }
+
+  // ✅ الاستماع للرسائل الجديدة عبر WebSocket
+  void listenToMessages(int conversationId) {
+    RealtimeService.instance.onChatMessage = (channel, data) {
+      if (_disposed) return;
+      try {
+        final message = ChatMessageModel.fromJson(data);
+        if (message.conversationId == conversationId) {
+          _messages.add(message);
+          notifyListeners();
+        }
+      } catch (e) {
+        debugPrint('❌ Failed to parse incoming message: $e');
+      }
+    };
+    RealtimeService.instance.subscribeToConversation(conversationId);
+  }
+
+  void stopListening(int conversationId) {
+    RealtimeService.instance.onChatMessage = null;
+    RealtimeService.instance.unsubscribeFromConversation(conversationId);
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

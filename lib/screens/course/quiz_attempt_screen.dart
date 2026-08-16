@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 class QuizAttemptScreen extends StatelessWidget {
   final int? quizId; // إذا أردت تصفية محاولات كويز معين فقط
 
-  const QuizAttemptScreen({Key? key, this.quizId}) : super(key: key);
+  const QuizAttemptScreen({super.key, this.quizId});
 
   @override
   Widget build(BuildContext context) {

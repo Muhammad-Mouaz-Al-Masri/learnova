@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:learnova/Models/Auth/user.dart';
 import 'package:learnova/core/network/api_exceptions.dart';
 import 'package:learnova/core/network/api_services.dart';
+import 'package:learnova/core/utils/pref_helper.dart';
+import 'package:learnova/screens/Home/home_screen.dart';
 
 class LoginProvider extends ChangeNotifier {
   TextEditingController emailController = TextEditingController();
@@ -11,10 +13,9 @@ class LoginProvider extends ChangeNotifier {
   ApiServices apiServices = ApiServices();
   bool obscurePassword = true;
   bool loginSuccessful = false;
-  String? errorMessage; // ✅ لعرض الأخطاء
-  late UserModel user;
+  String? errorMessage;
+  UserModel? user;
 
-  // ✅ دالة تبديل إظهار كلمة المرور
   void togglePassword() {
     obscurePassword = !obscurePassword;
     notifyListeners();
@@ -22,23 +23,35 @@ class LoginProvider extends ChangeNotifier {
 
   Future<UserModel?> logIn(String email, String password) async {
     try {
-      Response response = await apiServices.post(
+      // ✅ apiServices.post يرجع Map
+      final result = await apiServices.post(
         'login',
         null,
         queryParameters: {'email': email, 'password': password},
       );
 
-      user = UserModel.fromJson(response.data['data']['user_information']);
-      loginSuccessful = true;
-      errorMessage = null; // مسح أي خطأ سابق
-      notifyListeners();
-      return user;
+      // ✅ الوصول الآمن
+      final data = result['data'] as Map<String, dynamic>? ?? {};
+      final userInfo = data['user_information'] as Map<String, dynamic>? ?? {};
+
+      if (userInfo.isNotEmpty) {
+        user = UserModel.fromJson(userInfo);
+        loginSuccessful = true;
+        errorMessage = null;
+        notifyListeners();
+        return user;
+      } else {
+        loginSuccessful = false;
+        errorMessage = 'Invalid email or password. Please try again.';
+        notifyListeners();
+      }
     } on DioException catch (e) {
-      ApiExceptions.handeError(e);
       errorMessage = 'Invalid email or password. Please try again.';
+      debugPrint('❌ Login error: ${ApiExceptions.handeError(e)}');
       notifyListeners();
     } catch (e) {
       errorMessage = 'An unexpected error occurred.';
+      debugPrint('❌ Login unexpected error: $e');
       notifyListeners();
     }
     return null;
@@ -48,7 +61,17 @@ class LoginProvider extends ChangeNotifier {
     return passwordController.text;
   }
 
-  UserModel getUserModel() {
+  Future<void> _continueAsGuest(BuildContext context) async {
+    await PrefHelper.setGuestMode(true);
+    if (context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (route) => false,
+      );
+    }
+  }
+
+  UserModel? getUserModel() {
     return user;
   }
 }

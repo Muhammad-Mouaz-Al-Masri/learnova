@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:learnova/Models/courses/lesson_content.dart';
 import 'package:learnova/Models/courses/lesson_model.dart';
 import 'package:learnova/Models/courses/section_model.dart';
+import 'package:learnova/screens/chat/chat_screen.dart';
 import 'package:learnova/screens/course/purchase_screen.dart';
 import 'package:learnova/screens/course/review_and_rate_screen.dart';
+import 'package:learnova/screens/course/text_content_viewer_screen.dart';
 import 'package:learnova/screens/course/video_screen.dart';
 import 'package:learnova/screens/course/quiz_list_screen.dart';
+import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/course/course_details_provider.dart';
+import 'package:learnova/state_mangment/course_chat_state.dart';
+import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class CourseDetailsScreen extends StatelessWidget {
   final int courseId;
@@ -17,7 +24,6 @@ class CourseDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ نحصل على ألوان الثيم الحالية
     final theme = Theme.of(context);
     final backgroundColor = theme.scaffoldBackgroundColor;
     final cardColor = theme.cardColor;
@@ -33,7 +39,12 @@ class CourseDetailsScreen extends StatelessWidget {
           if (provider.isLoading) {
             return Scaffold(
               backgroundColor: backgroundColor,
-              body: const Center(child: CircularProgressIndicator()),
+              body: Center(
+                child: LottieBuilder.asset(
+                  // استبدال الدائرة بالـ Lottie
+                  'assets/animations/Online Learning Blue.json',
+                ),
+              ),
             );
           }
           if (provider.error != null) {
@@ -84,6 +95,28 @@ class CourseDetailsScreen extends StatelessWidget {
               ),
               actions: [
                 IconButton(
+                  icon: Icon(Icons.chat_bubble_outline, color: primaryPurple),
+                  onPressed: () {
+                    final authProvider = context.read<AuthProvider>();
+                    final currentUserId = authProvider.userModel?.id ?? 0;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChangeNotifierProvider(
+                          create: (_) => CourseChatState(),
+                          child: CourseChat(
+                            conversationId: 1, // 🔧 ضع معرف المحادثة الصحيح
+                            title: 'Course Chat',
+                            subjectId: course.id,
+                            subjectType: 'Course', // ✅ نوع الشكوى
+                            currentUserId: currentUserId, // ✅ تمرير المعرف
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                IconButton(
                   icon: Icon(Icons.star_border, color: primaryPurple),
                   onPressed: () {
                     Navigator.push(
@@ -116,9 +149,9 @@ class CourseDetailsScreen extends StatelessWidget {
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(24),
-                          child: course.teacher.avatarUrl.isNotEmpty
+                          child: course.coverImage.isNotEmpty
                               ? Image.network(
-                                  course.teacher.avatarUrl,
+                                  course.coverImage,
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) =>
                                       Icon(
@@ -162,7 +195,7 @@ class CourseDetailsScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
-                      color: textColor, // ✅ نص ديناميكي
+                      color: textColor,
                       height: 1.2,
                     ),
                   ),
@@ -173,19 +206,29 @@ class CourseDetailsScreen extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 18,
-                        backgroundImage: course.teacher.avatarUrl.isNotEmpty
-                            ? NetworkImage(course.teacher.avatarUrl)
-                            : null,
-                        child: course.teacher.avatarUrl.isEmpty
-                            ? Icon(Icons.person, color: textColor)
-                            : null,
+                        backgroundColor: Colors.grey.shade200,
+                        child: ClipOval(
+                          child: course.teacher.avatarUrl.isNotEmpty
+                              ? Image.network(
+                                  course.teacher.avatarUrl,
+                                  width: 36,
+                                  height: 36,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Icon(
+                                    Icons.person,
+                                    size: 18,
+                                    color: textColor,
+                                  ),
+                                )
+                              : Icon(Icons.person, size: 18, color: textColor),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       Text(
                         course.teacher.fullName,
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
-                          color: secondaryTextColor, // ✅ لون رمادي ديناميكي
+                          color: secondaryTextColor,
                         ),
                       ),
                       const Spacer(),
@@ -370,6 +413,7 @@ class CourseDetailsScreen extends StatelessWidget {
                         cardColor,
                         textColor,
                         secondaryTextColor,
+                        course.title, // ✅ تمرير عنوان الكورس
                       );
                     },
                   ),
@@ -389,7 +433,7 @@ class CourseDetailsScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 24),
                     decoration: BoxDecoration(
-                      color: cardColor, // ✅ بدلاً من Colors.grey[200]
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Column(
@@ -419,7 +463,6 @@ class CourseDetailsScreen extends StatelessWidget {
     );
   }
 
-  // ✅ تعديل توقيع _buildStatCard لتمرير الألوان
   Widget _buildStatCard(
     IconData icon,
     String title,
@@ -455,7 +498,6 @@ class CourseDetailsScreen extends StatelessWidget {
     );
   }
 
-  // ✅ تمرير الألوان إلى _buildSectionTile و _buildLessonTile
   Widget _buildSectionTile(
     BuildContext context,
     SectionModel section,
@@ -463,12 +505,13 @@ class CourseDetailsScreen extends StatelessWidget {
     Color cardColor,
     Color textColor,
     Color secondaryTextColor,
+    String courseTitle, // ✅
   ) {
     return Container(
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200), // يمكن جعلها ديناميكية
+        border: Border.all(color: Colors.grey.shade200),
       ),
       child: ExpansionTile(
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -501,6 +544,7 @@ class CourseDetailsScreen extends StatelessWidget {
               isEnrolled,
               textColor,
               secondaryTextColor,
+              courseTitle, // ✅ تمرير
             ),
           ),
           ListTile(
@@ -556,58 +600,272 @@ class CourseDetailsScreen extends StatelessWidget {
     bool isEnrolled,
     Color textColor,
     Color secondaryTextColor,
+    String courseTitle,
   ) {
-    final firstContent = lesson.lessonContents.isNotEmpty
-        ? lesson.lessonContents.first
-        : null;
-    final String? duration = firstContent?.duration != null
-        ? '${firstContent!.duration} min'
-        : null;
-    final bool hasVideo = lesson.lessonContents.any((c) => c.type == 'video');
-
-    return ListTile(
-      contentPadding: const EdgeInsets.only(left: 56, right: 16),
-      leading: Icon(
-        hasVideo ? Icons.play_circle_outline : Icons.article_outlined,
-        color: primaryPurple,
-      ),
-      title: Text(
-        lesson.title,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: textColor,
-        ),
-      ),
-      subtitle: duration != null
-          ? Text(
-              duration,
-              style: TextStyle(fontSize: 12, color: secondaryTextColor),
-            )
-          : null,
-      trailing: !isEnrolled
-          ? Icon(Icons.lock, color: secondaryTextColor, size: 18)
-          : null,
-      onTap: isEnrolled
-          ? () {
-              if (hasVideo) {
-                final videoContent = lesson.lessonContents.firstWhere(
-                  (c) => c.type == 'video',
-                );
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => VideoScreen(
-                      contentId: videoContent.id,
-                      playbackUrl: videoContent.playbackUrl!,
-                      lessonTitle: lesson.title,
-                      lessonId: lesson.id,
+    return Container(
+      padding: const EdgeInsets.only(left: 56, right: 16, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              children: [
+                // ✅ علامة الاكتمال
+                if (lesson.isCompleted)
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.check_circle,
+                      size: 16,
+                      color: Colors.green,
+                    ),
+                  )
+                else if (lesson.isLocked)
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    child: Icon(
+                      Icons.lock,
+                      size: 14,
+                      color: secondaryTextColor,
                     ),
                   ),
-                );
-              }
-            }
-          : null,
+                // ✅ عنوان الدرس
+                Expanded(
+                  child: Text(
+                    lesson.title,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: lesson.isCompleted
+                          ? FontWeight.w500
+                          : FontWeight.w500,
+                      color: lesson.isCompleted
+                          ? textColor.withOpacity(0.7)
+                          : textColor,
+                      decoration: lesson.isCompleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+                  ),
+                ),
+                // ✅ نسبة المشاهدة
+                if (lesson.watchedSeconds > 0 && !lesson.isCompleted)
+                  Text(
+                    '${lesson.watchedSeconds}s watched',
+                    style: TextStyle(fontSize: 10, color: secondaryTextColor),
+                  ),
+              ],
+            ),
+          ),
+          // ✅ عرض المحتويات
+          ...lesson.lessonContents.map((content) {
+            return _buildContentItem(
+              context,
+              content,
+              lesson,
+              isEnrolled,
+              textColor,
+              secondaryTextColor,
+              courseTitle,
+            );
+          }),
+        ],
+      ),
     );
+  }
+
+  Widget _buildContentItem(
+    BuildContext context,
+    LessonContent content,
+    LessonModel lesson,
+    bool isEnrolled,
+    Color textColor,
+    Color secondaryTextColor,
+    String courseTitle,
+  ) {
+    IconData icon;
+    Color iconColor;
+    String typeLabel;
+
+    switch (content.type) {
+      case 'video':
+        icon = lesson.isCompleted
+            ? Icons.check_circle
+            : Icons.play_circle_outline;
+        iconColor = lesson.isCompleted ? Colors.green : primaryPurple;
+        typeLabel = lesson.isCompleted ? 'Video • Completed' : 'Video';
+        break;
+      case 'pdf':
+        icon = lesson.isCompleted
+            ? Icons.check_circle
+            : Icons.picture_as_pdf_outlined;
+        iconColor = lesson.isCompleted ? Colors.green : Colors.red;
+        typeLabel = lesson.isCompleted ? 'PDF • Completed' : 'PDF';
+        break;
+      case 'text_article':
+      case 'text':
+      case 'txt':
+        icon = lesson.isCompleted ? Icons.check_circle : Icons.article_outlined;
+        iconColor = lesson.isCompleted ? Colors.green : Colors.blue;
+        typeLabel = lesson.isCompleted ? 'Article • Completed' : 'Article';
+        break;
+      default:
+        icon = lesson.isCompleted
+            ? Icons.check_circle
+            : Icons.insert_drive_file;
+        iconColor = lesson.isCompleted ? Colors.green : Colors.grey;
+        typeLabel = lesson.isCompleted
+            ? '${content.type} • Completed'
+            : content.type;
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: InkWell(
+        onTap: isEnrolled
+            ? () => _handleContentTap(context, content, lesson, courseTitle)
+            : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: lesson.isCompleted
+                ? Colors.green.withOpacity(0.05)
+                : isEnrolled
+                ? iconColor.withOpacity(0.05)
+                : Colors.grey.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: lesson.isCompleted
+                  ? Colors.green.withOpacity(0.3)
+                  : isEnrolled
+                  ? iconColor.withOpacity(0.2)
+                  : Colors.grey.withOpacity(0.2),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: lesson.isCompleted
+                      ? Colors.green.withOpacity(0.1)
+                      : iconColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: iconColor, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      typeLabel,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: lesson.isCompleted
+                            ? textColor.withOpacity(0.7)
+                            : textColor,
+                      ),
+                    ),
+                    if (content.title.isNotEmpty &&
+                        content.title != lesson.title)
+                      Text(
+                        content.title,
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: secondaryTextColor,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                  ],
+                ),
+              ),
+              if (!isEnrolled)
+                Icon(Icons.lock, color: secondaryTextColor, size: 16)
+              else if (lesson.isCompleted)
+                Icon(Icons.check_circle, color: Colors.green, size: 18)
+              else
+                Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _handleContentTap(
+    BuildContext context,
+    LessonContent content,
+    LessonModel lesson,
+    String courseTitle, // ✅
+  ) {
+    if (content.type == 'video') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => VideoScreen(
+            contentId: content.id,
+            playbackUrl: content.playbackUrl ?? content.url ?? '',
+            lessonTitle: lesson.title,
+            lessonId: lesson.id,
+            courseId: courseId,
+            courseTitle: courseTitle, // ✅
+          ),
+        ),
+      );
+    } else if (content.hasText) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => TextContentViewerScreen(
+            title: content.title.isNotEmpty ? content.title : lesson.title,
+            content: content.textValue ?? '',
+          ),
+        ),
+      );
+    } else if (content.hasUrl) {
+      _openContentUrl(context, content.url!);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('No content available for type: ${content.type}'),
+        ),
+      );
+    }
+  }
+
+  void _openContentUrl(BuildContext context, String url) async {
+    debugPrint('🔍 Opening content URL: $url');
+
+    final uri = Uri.parse(url);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!launched) {
+        final launchedNormal = await launchUrl(uri);
+        if (!launchedNormal) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text('Cannot open: $url')));
+        }
+      }
+    } catch (e) {
+      debugPrint('❌ Failed to open URL: $e');
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Failed to open content: $e')));
+    }
   }
 }

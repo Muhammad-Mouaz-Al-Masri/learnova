@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
+import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/home_page/profile_provider.dart';
 import 'package:learnova/state_mangment/theme_provider.dart';
 import 'package:provider/provider.dart';
@@ -20,7 +22,7 @@ class ProfileScreen extends StatelessWidget {
     final dividerColor = theme.dividerColor;
     final appBarIconColor = theme.appBarTheme.iconTheme?.color ?? textColor;
 
-    final userId = context.read<AuthProvider>().userModel.id;
+    final userId = context.read<AuthProvider>().userModel!.id;
     final themeProvider = context.watch<ThemeProvider>();
 
     return ChangeNotifierProvider(
@@ -692,7 +694,7 @@ class ProfileScreen extends StatelessWidget {
             indent: 16,
             endIndent: 16,
           ),
-          _buildSignOutRow(primaryColor, textColor),
+          _buildSignOutRow(context, context.read<AuthProvider>()),
         ],
       ),
     );
@@ -742,9 +744,9 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSignOutRow(Color primaryColor, Color textColor) {
+  Widget _buildSignOutRow(BuildContext context, AuthProvider authProvider) {
     return InkWell(
-      onTap: () {},
+      onTap: () => _handleLogout(context, authProvider),
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(20)),
       child: Padding(
         padding: const EdgeInsets.all(14.0),
@@ -753,9 +755,7 @@ class ProfileScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(
-                  0xFFFEE2E2,
-                ), // ✅ يمكن الإبقاء عليها لأنها لون خطأ
+                color: const Color(0xFFFEE2E2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
@@ -832,5 +832,78 @@ class ProfileScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  // ✅ دالة معالجة تسجيل الخروج
+  Future<void> _handleLogout(
+    BuildContext context,
+    AuthProvider authProvider,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+        final cardColor = theme.cardColor;
+
+        return AlertDialog(
+          backgroundColor: cardColor,
+          title: Text('Confirm Logout', style: TextStyle(color: textColor)),
+          content: Text(
+            'Are you sure you want to logout?',
+            style: TextStyle(color: textColor),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              child: const Text(
+                'Logout',
+                style: TextStyle(color: Colors.white),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed == true && context.mounted) {
+      // إظهار مؤشر تحميل
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => const Center(child: CircularProgressIndicator()),
+      );
+
+      final success = await authProvider.logout();
+
+      // إغلاق مؤشر التحميل
+      if (context.mounted) {
+        Navigator.pop(context);
+      }
+
+      if (context.mounted) {
+        if (success) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Logged out successfully')),
+          );
+        }
+
+        // ✅ الانتقال إلى شاشة تسجيل الدخول مع إضافة LoginProvider
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => ChangeNotifierProvider(
+              create: (_) => LoginProvider(), // ✅ إضافة LoginProvider
+              child: const LogInScreen(),
+            ),
+          ),
+          (route) => false, // إزالة جميع الشاشات السابقة
+        );
+      }
+    }
   }
 }

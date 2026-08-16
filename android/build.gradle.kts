@@ -1,7 +1,15 @@
+// android/build.gradle.kts
+
+// ✅ إضافة المستودعات لجميع المشاريع الفرعية
 allprojects {
     repositories {
         google()
         mavenCentral()
+        // مرايا Aliyun الصينية (بديلة لجوجل)
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
+        maven { url = uri("https://maven.aliyun.com/repository/central") }
+        // مستودع محرك Flutter
+        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
     }
 }
 
@@ -15,6 +23,7 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+
 subprojects {
     project.evaluationDependsOn(":app")
 }

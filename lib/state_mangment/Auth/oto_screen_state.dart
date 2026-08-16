@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:learnova/Models/Auth/auth_responde.dart';
 import 'package:learnova/Models/Auth/user.dart';
+import 'package:learnova/core/services/realtime_service.dart';
+import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/features/auth/auth_repo.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:provider/provider.dart';
@@ -13,7 +15,6 @@ class OtpScreenState extends ChangeNotifier {
   List<String> get otpCode => _otpCode;
   int get focusedIndex => _focusedIndex;
 
-  // ✅ إضافة الخاصية المطلوبة
   bool get isCodeComplete => _otpCode.every((digit) => digit.isNotEmpty);
 
   void onKeyTap(String value) {
@@ -22,7 +23,7 @@ class OtpScreenState extends ChangeNotifier {
       if (_focusedIndex < codeLength - 1) {
         _focusedIndex++;
       }
-      notifyListeners(); // ✅ يحدّث الزر
+      notifyListeners();
     }
   }
 
@@ -33,7 +34,7 @@ class OtpScreenState extends ChangeNotifier {
       _focusedIndex--;
       _otpCode[_focusedIndex] = "";
     }
-    notifyListeners(); // ✅ يحدّث الزر
+    notifyListeners();
   }
 
   void setFocusedIndex(int index) {
@@ -61,21 +62,52 @@ class OtpScreenState extends ChangeNotifier {
     try {
       AuthRepo authRepo = AuthRepo();
       AuthRespond? authRespond = await authRepo.verifyOtp(
-        first_name: userModel.firstName ?? '',
-        last_name: userModel.lastName ?? '',
-        date_of_birth: userModel.dateOfBirth ?? '',
-        education_level: userModel.educationLevel ?? '',
+        first_name: userModel.firstName,
+        last_name: userModel.lastName,
+        date_of_birth: userModel.dateOfBirth,
+        education_level: userModel.educationLevel,
         password: password,
         password_confirmed: verify,
-        phone: userModel.phone ?? '',
-        email: userModel.email ?? '',
+        phone: userModel.phone,
+        email: userModel.email,
         otp: fullCode,
       );
 
-      if (authRespond != null) {
-        print('Token: ${authRespond.token}');
-        print('User: ${authRespond.user.fullName}');
-        context.read<AuthProvider>().setToken(authRespond.token!);
+      if (authRespond != null && authRespond.token != null) {
+        final authProvider = context.read<AuthProvider>();
+
+        // حفظ التوكن
+        authProvider.setToken(authRespond.token!);
+        await PrefHelper.saveToken(authRespond.token!);
+
+        // ✅ التحقق من أن user ليس null
+        final user = authRespond.user;
+
+        if (user != null) {
+          await RealtimeService.instance.init();
+          await RealtimeService.instance.subscribeToUserChannel(user!.id);
+          await RealtimeService.instance.init();
+          await RealtimeService.instance.subscribeToUserChannel(user.id);
+          debugPrint('========================================');
+          debugPrint('✅ OTP VERIFIED - SAVING USER DATA');
+          debugPrint('========================================');
+          debugPrint('🆔 ID: ${user.id}');
+          debugPrint('📛 Full Name: ${user.fullName}');
+          debugPrint('📧 Email: ${user.email}');
+          debugPrint('📱 Phone: ${user.phone}');
+          debugPrint('🖼️ Avatar: ${user.avatarUrl}');
+          debugPrint('========================================');
+
+          await authProvider.saveUserToStorage(
+            id: user.id,
+            fullName: user.fullName,
+            email: user.email,
+            phone: user.phone,
+            avatarUrl: user.avatarUrl,
+          );
+        } else {
+          debugPrint('❌ authRespond.user is null');
+        }
       }
     } catch (e) {
       print('Error: $e');

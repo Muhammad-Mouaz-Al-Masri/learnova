@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
 import 'package:learnova/Models/courses/question_model.dart';
 import 'package:learnova/features/HomePage/courses/question_repo.dart';
 import 'package:learnova/core/network/api_services.dart';
@@ -8,7 +7,7 @@ import 'package:learnova/core/network/api_services.dart';
 class QuizScreenProvider extends ChangeNotifier {
   final int quizId;
   final int courseId;
-  final double passingScore; // ✅ درجة النجاح من الباك إند
+  final double passingScore;
 
   List<QuestionModel> _questions = [];
   int _currentIndex = 0;
@@ -22,7 +21,8 @@ class QuizScreenProvider extends ChangeNotifier {
   bool _isSubmitted = false;
   bool _isSubmitting = false;
 
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  /* final AudioPlayer _audioPlayer =
+      AudioPlayer(); // ✅ نفس الاسم لكن من just_audio*/
 
   // Getters
   List<QuestionModel> get questions => _questions;
@@ -43,7 +43,7 @@ class QuizScreenProvider extends ChangeNotifier {
   QuizScreenProvider({
     required this.quizId,
     required this.courseId,
-    required this.passingScore, // ✅
+    required this.passingScore,
   }) {
     _loadQuestions();
     _startTimer();
@@ -97,12 +97,14 @@ class QuizScreenProvider extends ChangeNotifier {
 
     notifyListeners();
 
-    // ✅ مقارنة مع درجة النجاح الفعلية
-    if (_percentage >= passingScore) {
-      _audioPlayer.play(AssetSource('audio/correct-.mp3'));
+    // ✅ تشغيل الصوت باستخدام just_audio
+    /* if (_percentage >= passingScore) {
+      await _audioPlayer.setAsset('assets/audio/correct-.mp3');
+      _audioPlayer.play();
     } else {
-      _audioPlayer.play(AssetSource('audio/wrong-answer.mp3'));
-    }
+      await _audioPlayer.setAsset('assets/audio/wrong-answer.mp3');
+      _audioPlayer.play();
+    }*/
 
     try {
       final api = ApiServices();
@@ -139,7 +141,7 @@ class QuizScreenProvider extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
-    _audioPlayer.dispose();
+    // _audioPlayer.dispose();
     super.dispose();
   }
 }

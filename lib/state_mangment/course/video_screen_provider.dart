@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:dio/dio.dart';
@@ -12,9 +13,7 @@ class VideoScreenProvider extends ChangeNotifier {
   final String lessonTitle;
   final int lessonId;
   String? localPath;
-
-  // ✅ معرف المستخدم الحالي
-  late int currentUserId;
+  final int currentUserId;
 
   BetterPlayerController? _playerController;
   bool _isLoading = true;
@@ -24,21 +23,22 @@ class VideoScreenProvider extends ChangeNotifier {
   String _chapterTitle = '';
   Timer? _progressTimer;
   final ProgressRepo _progressRepo = ProgressRepo();
+  bool _completionSent = false;
 
-  // ملاحظات عامة
   List<NoteModel> _notes = [];
   bool _isLoadingNotes = false;
   String? _notesError;
 
-  // ملاحظات خاصة
   List<NoteModel> _privateNotes = [];
   bool _isLoadingPrivateNotes = false;
   String? _privateNotesError;
 
-  // حالة إرسال ملاحظة
   bool _isSubmittingNote = false;
 
-  // Getters
+  double _playbackSpeed = 1.0;
+  double get playbackSpeed => _playbackSpeed;
+  final List<double> availableSpeeds = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0];
+
   BetterPlayerController? get playerController => _playerController;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -58,22 +58,43 @@ class VideoScreenProvider extends ChangeNotifier {
     required this.lessonTitle,
     required this.lessonId,
     this.localPath,
+    required this.currentUserId,
   }) {
     _chapterTitle = 'Chapter 4: The Adaptive Brain';
+    debugPrint('🔍 VideoScreenProvider created');
+    debugPrint('📝 Lesson ID: $lessonId');
+    debugPrint('📂 Local path: $localPath');
     _initPlayer();
     fetchNotes();
     fetchPrivateNotes();
   }
 
-  // ✅ تعيين معرف المستخدم الحالي
-  void setCurrentUserId(int userId) {
-    currentUserId = userId;
-  }
-
-  // ✅ التحقق مما إذا كان المستخدم هو مالك الملاحظة
-  // ✅ التحقق مما إذا كان المستخدم هو مالك الملاحظة
   bool isNoteOwner(NoteModel note) {
     return note.studentId == currentUserId;
+  }
+
+  void seekToTimestamp(int seconds) async {
+    try {
+      if (_playerController != null) {
+        await _playerController!.seekTo(Duration(seconds: seconds));
+        debugPrint('⏩ Seeking to: $seconds seconds');
+      }
+    } catch (e) {
+      debugPrint('❌ Error seeking: $e');
+    }
+  }
+
+  Future<void> setPlaybackSpeed(double speed) async {
+    _playbackSpeed = speed;
+    notifyListeners();
+    try {
+      if (_playerController?.videoPlayerController != null) {
+        await _playerController!.videoPlayerController!.setSpeed(speed);
+        debugPrint('⏩ Speed set to: ${speed}x');
+      }
+    } catch (e) {
+      debugPrint('❌ Failed to set speed: $e');
+    }
   }
 
   void setLocalPath(String? path) {
@@ -85,11 +106,23 @@ class VideoScreenProvider extends ChangeNotifier {
   Future<void> _initPlayer() async {
     _isLoading = true;
     _errorMessage = null;
+    _completionSent = false;
     notifyListeners();
 
     try {
       if (localPath != null && localPath!.isNotEmpty) {
-        // تشغيل من ملف محلي
+        final file = File(localPath!);
+        if (!file.existsSync()) {
+          debugPrint('❌ File does not exist: $localPath');
+          _errorMessage = 'Downloaded file not found.';
+          _isLoading = false;
+          notifyListeners();
+          return;
+        }
+
+        debugPrint('✅ Playing LOCAL file: $localPath');
+        debugPrint('📝 Lesson ID for local playback: $lessonId');
+
         final dataSource = BetterPlayerDataSource(
           BetterPlayerDataSourceType.file,
           localPath!,
@@ -110,15 +143,23 @@ class VideoScreenProvider extends ChangeNotifier {
               enableSkips: false,
               enableFullscreen: true,
               enableQualities: true,
-              enablePlaybackSpeed: false,
+              enablePlaybackSpeed: true,
             ),
             errorBuilder: _buildErrorWidget,
           ),
         );
 
         await _playerController!.setupDataSource(dataSource);
+
+        _playerController!.videoPlayerController?.addListener(
+          _checkVideoCompletion,
+        );
+
         _isLoading = false;
         notifyListeners();
+
+        debugPrint('🔄 Starting progress timer for LOCAL file...');
+        _startProgressTimer();
         return;
       }
 
@@ -128,6 +169,8 @@ class VideoScreenProvider extends ChangeNotifier {
       if (token != null && token.isNotEmpty) {
         headers['Authorization'] = 'Bearer $token';
       }
+
+      debugPrint('🌐 Playing NETWORK video for lesson: $lessonId');
 
       final dataSource = BetterPlayerDataSource(
         BetterPlayerDataSourceType.network,
@@ -155,7 +198,7 @@ class VideoScreenProvider extends ChangeNotifier {
             enableSkips: false,
             enableFullscreen: true,
             enableQualities: true,
-            enablePlaybackSpeed: false,
+            enablePlaybackSpeed: true,
           ),
           errorBuilder: _buildErrorWidget,
         ),
@@ -163,10 +206,15 @@ class VideoScreenProvider extends ChangeNotifier {
 
       await _playerController!.setupDataSource(dataSource);
 
+      _playerController!.videoPlayerController?.addListener(
+        _checkVideoCompletion,
+      );
+
       await _loadSavedProgress();
       _isLoading = false;
       notifyListeners();
 
+      debugPrint('🔄 Starting progress timer for NETWORK...');
       _startProgressTimer();
     } catch (e) {
       _errorMessage = e.toString();
@@ -175,10 +223,32 @@ class VideoScreenProvider extends ChangeNotifier {
     }
   }
 
+  // ✅ اكتشاف نهاية الفيديو
+  void _checkVideoCompletion() {
+    if (_completionSent) return;
+
+    final videoPlayer = _playerController?.videoPlayerController;
+    if (videoPlayer == null) return;
+
+    final position = videoPlayer.value.position;
+    final duration = videoPlayer.value.duration;
+
+    if (duration!.inSeconds > 0 &&
+        position.inSeconds >= duration.inSeconds - 1) {
+      _completionSent = true;
+      debugPrint('🎉 Video completed! Lesson $lessonId');
+      debugPrint(
+        '   Duration: ${duration.inSeconds}s, Position: ${position.inSeconds}s',
+      );
+      _sendProgress(isFinished: true);
+    }
+  }
+
   Future<void> _reinitializePlayer() async {
     _playerController?.dispose();
     _playerController = null;
     _progressTimer?.cancel();
+    _completionSent = false;
     await _initPlayer();
   }
 
@@ -197,6 +267,7 @@ class VideoScreenProvider extends ChangeNotifier {
 
   void _startProgressTimer() {
     _progressTimer?.cancel();
+    debugPrint('✅ Progress timer started - will send every 10 seconds');
     _progressTimer = Timer.periodic(const Duration(seconds: 10), (timer) {
       _sendProgress();
     });
@@ -204,16 +275,29 @@ class VideoScreenProvider extends ChangeNotifier {
 
   void _sendProgress({bool isFinished = false}) async {
     if (_playerController == null) return;
+
+    // ✅ إذا تم إرسال النهاية بالفعل، لا ترسل مرة أخرى
+    if (_completionSent && !isFinished) return;
+
     final position = _playerController!.videoPlayerController?.value.position;
     if (position == null) return;
+
+    debugPrint('========================================');
+    debugPrint('📤 Sending progress...');
+    debugPrint('📝 Lesson ID: $lessonId');
+    debugPrint('⏱️ Watched seconds: ${position.inSeconds}');
+    debugPrint('✅ Is finished: $isFinished');
+    debugPrint('========================================');
+
     try {
       await _progressRepo.updateProgress(
         lessonId,
         position.inSeconds,
         isFinished: isFinished,
       );
+      debugPrint('✅ Progress sent successfully');
     } catch (e) {
-      debugPrint("Progress update failed: $e");
+      debugPrint('❌ Progress update failed: $e');
     }
   }
 
@@ -260,6 +344,7 @@ class VideoScreenProvider extends ChangeNotifier {
     _playerController?.dispose();
     _playerController = null;
     _progressTimer?.cancel();
+    _completionSent = false;
     await _initPlayer();
   }
 
@@ -333,20 +418,19 @@ class VideoScreenProvider extends ChangeNotifier {
     }
   }
 
-  // ✅ إضافة ملاحظة عامة
   Future<bool> addPublicNote(String noteText, int timestampSeconds) async {
     _isSubmittingNote = true;
     notifyListeners();
 
     try {
       final repo = NoteRepo();
-      final note = await repo.addNote(
+      await repo.addNote(
         lessonId: lessonId,
         noteText: noteText,
         videoTimestampSeconds: timestampSeconds,
         isPrivate: false,
       );
-      _notes.insert(0, note);
+      await fetchNotes();
       _isSubmittingNote = false;
       notifyListeners();
       return true;
@@ -358,20 +442,19 @@ class VideoScreenProvider extends ChangeNotifier {
     }
   }
 
-  // ✅ إضافة ملاحظة خاصة
   Future<bool> addPrivateNote(String noteText, int timestampSeconds) async {
     _isSubmittingNote = true;
     notifyListeners();
 
     try {
       final repo = NoteRepo();
-      final note = await repo.addNote(
+      await repo.addNote(
         lessonId: lessonId,
         noteText: noteText,
         videoTimestampSeconds: timestampSeconds,
         isPrivate: true,
       );
-      _privateNotes.insert(0, note);
+      await fetchPrivateNotes();
       _isSubmittingNote = false;
       notifyListeners();
       return true;
@@ -383,11 +466,10 @@ class VideoScreenProvider extends ChangeNotifier {
     }
   }
 
-  // ✅ تعديل ملاحظة عامة
   Future<bool> updatePublicNote(NoteModel note, String newText) async {
     try {
       final repo = NoteRepo();
-      final noteId = note.id ?? note.studentId;
+      final noteId = note.noteId ?? note.studentId;
       final success = await repo.updateNote(noteId: noteId, noteText: newText);
       if (success) {
         await fetchNotes();
@@ -399,15 +481,28 @@ class VideoScreenProvider extends ChangeNotifier {
     }
   }
 
-  // ✅ حذف ملاحظة عامة
+  Future<bool> updatePrivateNote(NoteModel note, String newText) async {
+    try {
+      final repo = NoteRepo();
+      final noteId = note.noteId ?? note.studentId;
+      final success = await repo.updateNote(noteId: noteId, noteText: newText);
+      if (success) {
+        await fetchPrivateNotes();
+      }
+      return success;
+    } catch (e) {
+      debugPrint('Failed to update private note: $e');
+      return false;
+    }
+  }
+
   Future<bool> deletePublicNote(NoteModel note) async {
     try {
       final repo = NoteRepo();
-      final noteId = note.id ?? note.studentId;
+      final noteId = note.noteId ?? note.studentId;
       final success = await repo.deleteNote(noteId: noteId);
       if (success) {
-        _notes.removeWhere((n) => (n.id ?? n.studentId) == noteId);
-        notifyListeners();
+        await fetchNotes();
       }
       return success;
     } catch (e) {
@@ -416,37 +511,33 @@ class VideoScreenProvider extends ChangeNotifier {
     }
   }
 
-  /*// ✅ تحويل ملاحظة عامة إلى خاصة
-  Future<bool> makeNotePrivate(NoteModel note) async {
+  Future<bool> deletePrivateNote(NoteModel note) async {
     try {
       final repo = NoteRepo();
-      final noteId = note.id ?? note.studentId;
-      final success = await repo.makeNotePrivate(noteId: noteId);
+      final noteId = note.noteId ?? note.studentId;
+      final success = await repo.deleteNote(noteId: noteId);
       if (success) {
-        _notes.removeWhere((n) => (n.id ?? n.studentId) == noteId);
-        notifyListeners();
         await fetchPrivateNotes();
       }
       return success;
     } catch (e) {
-      debugPrint('Failed to make note private: $e');
+      debugPrint('Failed to delete private note: $e');
       return false;
     }
-  }*/
+  }
 
-  // ✅ نسخ ملاحظة إلى الملاحظات الخاصة
   Future<bool> copyNoteToPrivate(NoteModel note) async {
     _isSubmittingNote = true;
     notifyListeners();
 
     try {
       final repo = NoteRepo();
-      final privateNote = await repo.copyToPrivateNotes(
+      await repo.copyToPrivateNotes(
         lessonId: note.lessonId,
         noteText: note.noteText,
         videoTimestampSeconds: note.videoTimestampSeconds,
       );
-      _privateNotes.insert(0, privateNote);
+      await fetchPrivateNotes();
       _isSubmittingNote = false;
       notifyListeners();
       return true;
@@ -462,6 +553,9 @@ class VideoScreenProvider extends ChangeNotifier {
   void dispose() {
     _progressTimer?.cancel();
     _sendProgress();
+    _playerController?.videoPlayerController?.removeListener(
+      _checkVideoCompletion,
+    );
     _playerController?.dispose();
     super.dispose();
   }

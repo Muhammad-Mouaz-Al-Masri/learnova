@@ -1,8 +1,8 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/screens/Home/home_screen.dart';
+import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:shimmer/shimmer.dart';
@@ -21,7 +21,7 @@ class _SplashScreen extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   bool start = false;
   bool up = false;
-  late AudioPlayer audioPlayer;
+ // late AudioPlayer _audioPlayer; // ✅ just_audio AudioPlayer
 
   @override
   void initState() {
@@ -42,21 +42,26 @@ class _SplashScreen extends State<SplashScreen>
     });
 
     // تشغيل الصوت بعد 3 ثوانٍ
-    Future.delayed(Duration(seconds: 3), () {
+/*    Future.delayed(Duration(seconds: 3), () {
       startAudio();
     });
-
+*/
     // فحص التوكن/الضيف والانتقال بعد 4 ثوانٍ
     Future.delayed(Duration(seconds: 4), () {
       _checkAuthAndNavigate();
     });
   }
 
-  void startAudio() async {
-    audioPlayer = AudioPlayer();
-    await audioPlayer.play(AssetSource('audio/WelcomingAudio.wav'));
+ /* void startAudio() async {
+    _audioPlayer = AudioPlayer();
+    try {
+      await _audioPlayer.setAsset('assets/audio/WelcomingAudio.wav');
+      _audioPlayer.play();
+    } catch (e) {
+      debugPrint('❌ Failed to play audio: $e');
+    }
   }
-
+*/
   Future<void> _checkAuthAndNavigate() async {
     final token = await PrefHelper.getToken();
     final isGuest = await PrefHelper.isGuestMode();
@@ -64,7 +69,16 @@ class _SplashScreen extends State<SplashScreen>
     if (!mounted) return;
 
     if ((token != null && token.isNotEmpty) || isGuest) {
-      // مستخدم مسجل أو ضيف
+      // مستخدم مسجل - تحميل بيانات المستخدم من التخزين
+      if (token != null && token.isNotEmpty) {
+        try {
+          final authProvider = context.read<AuthProvider>();
+          await authProvider.loadUserFromStorage();
+        } catch (e) {
+          debugPrint('❌ Failed to load user from storage: $e');
+        }
+      }
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -75,7 +89,6 @@ class _SplashScreen extends State<SplashScreen>
         ),
       );
     } else {
-      // لا يوجد توكن ولا وضع ضيف
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -86,6 +99,12 @@ class _SplashScreen extends State<SplashScreen>
         ),
       );
     }
+  }
+
+  @override
+  void dispose() {
+  //  _audioPlayer.dispose(); // ✅ تنظيف just_audio
+    super.dispose();
   }
 
   @override

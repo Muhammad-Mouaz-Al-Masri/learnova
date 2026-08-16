@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:learnova/core/utils/pref_helper.dart'; // ✅
 import 'package:learnova/screens/Auth/otp_screen.dart';
 import 'package:learnova/screens/Auth/signup_screen.dart';
+import 'package:learnova/screens/Home/home_screen.dart'; // ✅
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/Auth/signup_screen_state.dart';
@@ -15,6 +17,17 @@ class LogInScreen extends StatefulWidget {
 }
 
 class _LogInScreenState extends State<LogInScreen> {
+  // ✅ دالة دخول الضيف
+  Future<void> _continueAsGuest(BuildContext context) async {
+    await PrefHelper.setGuestMode(true);
+    if (context.mounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        (route) => false,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     var read = context.read<LoginProvider>();
@@ -84,7 +97,6 @@ class _LogInScreenState extends State<LogInScreen> {
                             ),
                             const SizedBox(height: 20),
 
-                            // حقل كلمة المرور مع زر "نسيت كلمة المرور"
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -121,13 +133,11 @@ class _LogInScreenState extends State<LogInScreen> {
                                   color: const Color(0xFF7A7585),
                                 ),
                                 onPressed: () {
-                                  // ✅ الزر يعمل بشكل صحيح الآن
                                   read.togglePassword();
                                 },
                               ),
                             ),
 
-                            // ✅ عرض رسالة الخطأ إن وجدت
                             if (watch.errorMessage != null) ...[
                               const SizedBox(height: 12),
                               Text(
@@ -141,7 +151,6 @@ class _LogInScreenState extends State<LogInScreen> {
 
                             const SizedBox(height: 30),
 
-                            // زر تسجيل الدخول
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
@@ -150,25 +159,21 @@ class _LogInScreenState extends State<LogInScreen> {
                                       .read<LoginProvider>();
                                   final authProv = context.read<AuthProvider>();
 
-                                  // انتظر نتيجة تسجيل الدخول
                                   final user = await loginProv.logIn(
                                     loginProv.emailController.text,
                                     loginProv.passwordController.text,
                                   );
 
-                                  // تحقق من نجاح تسجيل الدخول ووجود بيانات المستخدم
                                   if (user != null &&
                                       loginProv.loginSuccessful) {
-                                    // ✅ تحديث AuthProvider ببيانات المستخدم الصحيحة
                                     authProv.setUser(user);
                                     authProv.password =
                                         loginProv.passwordController.text;
                                     authProv.confirmPassword =
                                         loginProv.passwordController.text;
 
-                                    // طباعة للتأكد
                                     print(
-                                      '✅ Logged in user id: ${authProv.userModel.id}',
+                                      '✅ Logged in user id: ${authProv.userModel!.id}',
                                     );
 
                                     if (context.mounted) {
@@ -181,7 +186,6 @@ class _LogInScreenState extends State<LogInScreen> {
                                       );
                                     }
                                   } else {
-                                    // يمكنك إظهار رسالة خطأ هنا
                                     if (context.mounted) {
                                       ScaffoldMessenger.of(
                                         context,
@@ -219,7 +223,6 @@ class _LogInScreenState extends State<LogInScreen> {
                       ),
                       const SizedBox(height: 24),
 
-                      // زر إنشاء حساب جديد
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
@@ -250,10 +253,26 @@ class _LogInScreenState extends State<LogInScreen> {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 16),
+
+                      // ✅ زر الدخول كضيف
+                      OutlinedButton.icon(
+                        onPressed: () => _continueAsGuest(context),
+                        icon: const Icon(Icons.person_outline),
+                        label: const Text('Continue as Guest'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.primaryColor,
+                          side: const BorderSide(color: AppTheme.primaryColor),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+
                       const Spacer(),
                       const SizedBox(height: 24),
 
-                      // الفوتر
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

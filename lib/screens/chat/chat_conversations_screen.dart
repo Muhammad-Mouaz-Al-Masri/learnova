@@ -1,0 +1,457 @@
+import 'package:flutter/material.dart';
+import 'package:learnova/screens/chat/ChatMessageModel.dart';
+import 'package:learnova/screens/chat/pinned_messages_screen.dart';
+import 'package:learnova/state_mangment/course_chat_state.dart';
+import 'package:provider/provider.dart';
+
+class CourseChat extends StatefulWidget {
+  final int conversationId;
+  final String title;
+  final int? subjectId;
+  final String subjectType;
+
+  const CourseChat({
+    super.key,
+    required this.conversationId,
+    required this.title,
+    this.subjectId,
+    this.subjectType = 'Course',
+  });
+
+  @override
+  State<CourseChat> createState() => _CourseChatState();
+}
+
+class _CourseChatState extends State<CourseChat> {
+  late final TextEditingController _controller;
+  final ScrollController _scrollController = ScrollController();
+  int? _highlightedMessageId;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CourseChatState>().loadMessages(widget.conversationId);
+    });
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  // ✅ الانتقال إلى رسالة معينة وتظليلها
+  void _scrollToMessage(ChatMessageModel message) {
+    final chatState = context.read<CourseChatState>();
+    final index = chatState.messages.indexWhere((m) => m.id == message.id);
+    if (index == -1) return;
+
+    setState(() {
+      _highlightedMessageId = message.id;
+    });
+
+    final itemHeight = 80.0;
+    final maxScrollExtent = _scrollController.hasClients
+        ? _scrollController.position.maxScrollExtent
+        : 0.0;
+    final offset = (index * itemHeight).clamp(0.0, maxScrollExtent);
+    _scrollController.animateTo(
+      offset,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
+
+    Future.delayed(const Duration(seconds: 3), () {
+      if (mounted) {
+        setState(() {
+          _highlightedMessageId = null;
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chatState = context.watch<CourseChatState>();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFBF9FF),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0.5,
+        leading: const BackButton(color: Colors.black),
+        title: Text(
+          widget.title,
+          style: const TextStyle(
+            color: Colors.black,
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.search, color: Colors.black),
+            onPressed: () {},
+          ),
+          // ✅ زر عرض كل الرسائل المثبتة
+          IconButton(
+            icon: const Icon(Icons.push_pin, color: Colors.black),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PinnedMessagesScreen(
+                    pinnedMessages: chatState.pinnedMessages,
+                  ),
+                ),
+              );
+            },
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.more_vert, color: Colors.black),
+            onSelected: (value) {
+              if (value == 'complaint') {
+                _showComplaintDialog(context);
+              }
+            },
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'complaint',
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.report_gmailerrorred_outlined,
+                      color: Colors.red,
+                    ),
+                    SizedBox(width: 8),
+                    Text('Complaint'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // ✅ بانر الرسائل المثبتة (قابل للنقر)
+          if (chatState.pinnedMessages.isNotEmpty)
+            _buildPinnedMessagesBanner(chatState.pinnedMessages),
+          if (chatState.isLoadingMessages)
+            const Expanded(child: Center(child: CircularProgressIndicator()))
+          else if (chatState.error != null)
+            Expanded(child: Center(child: Text('Error: ${chatState.error}')))
+          else
+            Expanded(
+              child: ListView.builder(
+                controller: _scrollController,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: chatState.messages.length,
+                itemBuilder: (context, index) {
+                  final message = chatState.messages[index];
+                  final isHighlighted = _highlightedMessageId == message.id;
+                  return _buildMessageBubble(
+                    message,
+                    isHighlighted: isHighlighted,
+                  );
+                },
+              ),
+            ),
+          _buildMessageInput(context, _controller),
+        ],
+      ),
+    );
+  }
+
+  // ✅ بانر الرسائل المثبتة - قابل للنقر
+  Widget _buildPinnedMessagesBanner(List<ChatMessageModel> pinned) {
+    return InkWell(
+      onTap: () {
+        if (pinned.isNotEmpty) {
+          _scrollToMessage(pinned.first);
+        }
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        color: const Color(0xFFFFF8E1),
+        child: Row(
+          children: [
+            const Icon(Icons.push_pin, size: 16, color: Colors.orange),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                pinned.first.body,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12, color: Colors.black87),
+              ),
+            ),
+            Text(
+              '${pinned.length}',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ✅ بناء فقاعة الرسالة مع دعم التظليل وزر الإعجاب
+  Widget _buildMessageBubble(
+    ChatMessageModel message, {
+    bool isHighlighted = false,
+  }) {
+    final isMe = message.userId == 2; // نفترض أن المستخدم الحالي id=2
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: isMe
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.start,
+        children: [
+          if (!isMe) ...[
+            CircleAvatar(
+              radius: 16,
+              backgroundImage: message.senderAvatarUrl != null
+                  ? NetworkImage(message.senderAvatarUrl!)
+                  : null,
+              backgroundColor: Colors.grey.shade300,
+              child: message.senderAvatarUrl == null
+                  ? const Icon(Icons.person, size: 18, color: Colors.white)
+                  : null,
+            ),
+            const SizedBox(width: 8),
+          ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: isMe
+                  ? CrossAxisAlignment.end
+                  : CrossAxisAlignment.start,
+              children: [
+                if (!isMe)
+                  Text(
+                    message.senderName.isNotEmpty ? message.senderName : '',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isHighlighted
+                        ? Colors.yellow.withOpacity(0.3)
+                        : (isMe ? const Color(0xFF6200EE) : Colors.white),
+                    border: isHighlighted
+                        ? Border.all(color: Colors.orange, width: 2)
+                        : (isMe
+                              ? null
+                              : Border.all(color: Colors.grey.shade200)),
+                    borderRadius: BorderRadius.only(
+                      topLeft: const Radius.circular(12),
+                      topRight: const Radius.circular(12),
+                      bottomLeft: Radius.circular(isMe ? 12 : 0),
+                      bottomRight: Radius.circular(isMe ? 0 : 12),
+                    ),
+                  ),
+                  child: Text(
+                    message.body,
+                    style: TextStyle(
+                      color: isHighlighted
+                          ? Colors.black
+                          : (isMe ? Colors.white : Colors.black87),
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                // ✅ زر الإعجاب وعدد الإعجابات
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    InkWell(
+                      onTap: () {
+                        context.read<CourseChatState>().toggleLike(message.id);
+                      },
+                      child: Row(
+                        children: [
+                          Icon(
+                            message.isLiked
+                                ? Icons.favorite
+                                : Icons.favorite_border,
+                            size: 14,
+                            color: message.isLiked ? Colors.red : Colors.grey,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${message.likesCount}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      message.createdAt,
+                      style: const TextStyle(color: Colors.grey, fontSize: 10),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (isMe) ...[
+            const SizedBox(width: 8),
+            const CircleAvatar(
+              radius: 12,
+              backgroundColor: Color(0xFF6200EE),
+              child: Icon(Icons.check, size: 12, color: Colors.white),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessageInput(
+    BuildContext context,
+    TextEditingController controller,
+  ) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: Colors.white,
+      child: SafeArea(
+        child: Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.add, color: Colors.grey),
+              onPressed: () {},
+            ),
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F5F5),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: TextField(
+                  controller: controller,
+                  decoration: const InputDecoration(
+                    hintText: 'Type a message...',
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            CircleAvatar(
+              backgroundColor: const Color(0xFF6200EE),
+              radius: 20,
+              child: IconButton(
+                icon: const Icon(Icons.send, color: Colors.white, size: 18),
+                onPressed: () {
+                  final text = controller.text.trim();
+                  if (text.isNotEmpty) {
+                    context.read<CourseChatState>().sendMessage(
+                      widget.conversationId,
+                      text,
+                    );
+                    controller.clear();
+                  }
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ✅ نافذة الشكوى المنبثقة
+  void _showComplaintDialog(BuildContext context) {
+    final controller = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          title: const Text('Submit a Complaint'),
+          content: TextField(
+            controller: controller,
+            maxLines: 4,
+            minLines: 3,
+            decoration: const InputDecoration(
+              hintText: 'Write your complaint here...',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () async {
+                final text = controller.text.trim();
+                if (text.isEmpty) {
+                  ScaffoldMessenger.of(dialogContext).showSnackBar(
+                    const SnackBar(
+                      content: Text('Please write your complaint'),
+                    ),
+                  );
+                  return;
+                }
+
+                Navigator.pop(dialogContext);
+
+                bool success = false;
+                final state = context.read<CourseChatState>();
+
+                if (widget.subjectId != null) {
+                  final newConversationId = await state.createComplaintAndSend(
+                    complaintText: text,
+                    subjectType: widget.subjectType,
+                    subjectId: widget.subjectId!,
+                  );
+                  success = newConversationId != null;
+                } else {
+                  final newConversationId = await state.createGeneralComplaint(
+                    complaintText: text,
+                  );
+                  success = newConversationId != null;
+                }
+
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        success
+                            ? 'Complaint sent successfully'
+                            : 'Failed to send complaint',
+                      ),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Send'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

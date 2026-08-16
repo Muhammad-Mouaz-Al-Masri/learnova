@@ -1,57 +1,139 @@
-import 'package:flutter/material.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
+// lib/state_mangment/AI/ai_state.dart
 
-// نموذج بسيط للرسالة
-class ChatMessage {
-  final String text;
-  final bool isUser;
-  ChatMessage({required this.text, required this.isUser});
-}
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:learnova/core/services/realtime_service.dart';
+import 'package:learnova/screens/chat/ChatMessageModel.dart';
+import 'package:learnova/screens/chat/ChatRepo.dart';
 
 class AIState extends ChangeNotifier {
-  List<ChatMessage> messages = [];
-  bool isLoading = false;
+  final ChatRepo _repo = ChatRepo();
+  final int currentUserId;
 
-  final model = GenerativeModel(
-    model: 'gemini-2.5-flash', // تأكد من استخدام موديل متاح
-    apiKey: 'AIzaSyCk6pU3o9cFihuCTtu1fo4MTJJNAkj8pbU',
-    systemInstruction: Content.system('''
-أنت "مساعد دراستي" - مساعد ذكي متخصص حصرياً في:
-• شرح الدروس والمفاهيم الدراسية
-• مساعدة في حل الواجبات والتمارين
-• التخطيط للمذاكرة وإدارة الوقت
-• توجيه في اختيار المواد والمصادر التعليمية
+  int? _conversationId;
+  List<ChatMessageModel> _messages = [];
+  bool _isLoading = true;
+  String? _error;
+  bool _isSending = false;
+  bool _disposed = false;
 
-قواعد صارمة:
-1. لا تجيب أبداً على أسئلة خارج نطاق الدراسة
-2. إذا سُئلت عن الطقس، الأخبار، الطبخ، الرياضة... إلخ - رفض بأدب
-3. لا تقدم معلومات شخصية أو طبية أو قانونية
-4. كن مشجعاً ومحفزاً دائماً
+  AIState({required this.currentUserId}) {
+    _initialize();
+  }
 
-رد الرفض:
-" اعتذر هن الاجابة أنا مساعد دراستك الخاص! 😊 أستطيع مساعدتك في دراستك فقط. هل لديك سؤال عن مادة معينة؟"
-'''),
-  );
+  List<ChatMessageModel> get messages => _messages;
+  bool get isLoading => _isLoading;
+  bool get isSending => _isSending;
+  String? get error => _error;
+  int? get conversationId => _conversationId;
 
-  Future<void> sendMessage(String question) async {
-    if (question.isEmpty) return;
+  Future<void> _initialize() async {
+    try {
+      _isLoading = true;
+      _error = null;
+      notifyListeners();
 
-    // إضافة رسالة المستخدم
-    messages.add(ChatMessage(text: question, isUser: true));
-    isLoading = true;
+      // ✅ إنشاء أو استرجاع محادثة AI
+      final conversation = await _repo.createAiConversation();
+      _conversationId = conversation.id;
+
+      // ✅ تحميل الرسائل السابقة
+      await _loadMessages();
+
+      // ✅ الاستماع للرسائل الجديدة عبر WebSocket
+      _listenToAiMessages();
+
+      _isLoading = false;
+      notifyListeners();
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _loadMessages() async {
+    if (_conversationId == null || _disposed) return;
+    try {
+      final list = await _repo.getMessages(_conversationId!);
+      // الأقدم أولاً
+      _messages = list.reversed.toList();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('❌ loadMessages error: $e');
+    }
+  }
+
+  void _listenToAiMessages() {
+    if (_conversationId == null) return;
+
+    RealtimeService.instance.onChatMessage = (channel, data) {
+      if (_disposed) return;
+
+      try {
+        final Map<String, dynamic> messageMap;
+        if (data is String) {
+          messageMap = json.decode(data);
+        } else if (data is Map) {
+          messageMap = Map<String, dynamic>.from(data);
+        } else {
+          return;
+        }
+
+        final message = ChatMessageModel.fromJson(messageMap);
+        if (message.conversationId == _conversationId) {
+          // تجنب التكرار
+          if (!_messages.any((m) => m.id == message.id)) {
+            _messages.add(message);
+            notifyListeners();
+          }
+        }
+      } catch (e) {
+        debugPrint('❌ parse incoming AI message error: $e');
+      }
+    };
+
+    RealtimeService.instance.subscribeToConversation(_conversationId!);
+  }
+
+  Future<void> sendMessage(String text) async {
+    if (text.trim().isEmpty || _conversationId == null || _isSending) return;
+
+    _isSending = true;
     notifyListeners();
 
     try {
-      final response = await model.generateContent([Content.text(question)]);
-      messages.add(
-        ChatMessage(text: response.text ?? 'حدث خطأ', isUser: false),
+      // إرسال الرسالة عبر REST
+      final sentMessage = await _repo.sendMessage(
+        conversationId: _conversationId!,
+        body: text.trim(),
       );
+
+      // أضف الرسالة فورًا إذا لم تكن موجودة
+      if (!_messages.any((m) => m.id == sentMessage.id)) {
+        _messages.add(sentMessage);
+        notifyListeners();
+      }
     } catch (e) {
-      messages.add(ChatMessage(text: 'عذراً، حدث خطأ تقني.', isUser: false));
-      print(e);
+      debugPrint('❌ send AI message error: $e');
     } finally {
-      isLoading = false;
+      _isSending = false;
       notifyListeners();
     }
+  }
+
+  void stopListening() {
+    if (_conversationId != null) {
+      RealtimeService.instance.unsubscribeFromConversation(_conversationId!);
+      RealtimeService.instance.onChatMessage = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    stopListening();
+    super.dispose();
   }
 }

@@ -1,12 +1,12 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:learnova/core/config/api_config.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
 
 class ProfileRepo {
-  // نستخدم Dio مستقل لضمان إرسال التوكن
   final Dio _dio = Dio(
     BaseOptions(
-      baseUrl: 'http://10.0.2.2:8000/api/', // أو استخدم localhost حسب بيئتك
+      baseUrl: ApiConfig.baseUrl, // ✅ رابط مركزي
       headers: {
         "Content-Type": "application/json",
         "Accept": "application/json",
@@ -64,7 +64,7 @@ class ProfileRepo {
     return response.data['data']['user_information'];
   }
 
-  /// جلب رصيد المحفظة (يستخدم ApiServices العادية لأنها تعمل)
+  /// جلب رصيد المحفظة
   Future<double> getWalletBalance() async {
     final token = await PrefHelper.getToken();
     final response = await _dio.get(

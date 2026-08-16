@@ -1,8 +1,8 @@
 class NoteModel {
-  final int? id; // ✅ معرف الملاحظة (قد لا يكون موجوداً)
-  final int studentId; // ✅ معرف الطالب (من student.id)
-  final String studentName; // ✅ اسم الطالب
-  final String? studentAvatar; // ✅ صورة الطالب
+  final int? noteId; // ✅ معرف الملاحظة الفعلي
+  final int studentId; // ✅ معرف الطالب
+  final String studentName;
+  final String? studentAvatar;
   final int lessonId;
   final String lessonTitle;
   final String noteText;
@@ -12,7 +12,7 @@ class NoteModel {
   final String updatedAt;
 
   NoteModel({
-    this.id,
+    this.noteId,
     required this.studentId,
     this.studentName = '',
     this.studentAvatar,
@@ -26,13 +26,12 @@ class NoteModel {
   });
 
   factory NoteModel.fromJson(Map<String, dynamic> json) {
-    // ✅ استخراج بيانات الطالب من الكائن المتداخل
     final student = json['student'] as Map<String, dynamic>? ?? {};
 
     return NoteModel(
-      id: json['id'] is int
-          ? json['id']
-          : int.tryParse(json['id']?.toString() ?? ''),
+      noteId: json['note_id'] is int
+          ? json['note_id']
+          : int.tryParse(json['note_id']?.toString() ?? ''),
       studentId: student['id'] is int
           ? student['id']
           : int.tryParse(student['id'].toString() ?? '') ?? 0,
@@ -50,29 +49,5 @@ class NoteModel {
       createdAt: json['created_at'] ?? '',
       updatedAt: json['updated_at'] ?? '',
     );
-  }
-
-  // ✅ دالة لتحويل الكائن إلى JSON
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'student': {
-        'id': studentId,
-        'full_name': studentName,
-        'avatar_url': studentAvatar,
-      },
-      'lesson_id': lessonId,
-      'lesson_title': lessonTitle,
-      'note_text': noteText,
-      'video_timestamp_seconds': videoTimestampSeconds,
-      'is_private': isPrivate ? 1 : 0,
-      'created_at': createdAt,
-      'updated_at': updatedAt,
-    };
-  }
-
-  @override
-  String toString() {
-    return 'NoteModel(id: $id, studentId: $studentId, studentName: $studentName, noteText: $noteText, timestamp: $videoTimestampSeconds, isPrivate: $isPrivate)';
   }
 }

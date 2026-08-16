@@ -1,11 +1,13 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:learnova/core/config/api_config.dart';
 import 'package:learnova/core/network/api_exceptions.dart';
 import 'package:learnova/core/network/dio_client.dart';
 
 class ApiServices {
   final Dio _dioWithoutToken = Dio(
     BaseOptions(
-      baseUrl: 'http://127.0.0.1:8000/api/',
+      baseUrl: ApiConfig.baseUrl, // ✅
       headers: {"Content-Type": 'application/json'},
     ),
   );
@@ -21,51 +23,59 @@ class ApiServices {
 
   final DioClient _dioClient = DioClient();
 
-  ///GET
   Future<dynamic> get(String endpoint) async {
     try {
       final response = await _dioClient.getDio().get(endpoint);
-      return response.data; // سيكون Map أو List
+      return response.data;
     } on DioException catch (e) {
-      // ❌ لا تُرجع ApiError، بل ارمِ استثناءً مباشرة
       throw Exception(ApiExceptions.handeError(e));
     }
   }
 
-  ///POST
   Future<dynamic> post(
     String endpoint,
     var body, {
     Map<String, dynamic>? queryParameters,
   }) async {
     try {
-      return await _dioClient.getDio().post(
+      final response = await _dioClient.getDio().post(
         endpoint,
         data: body,
         queryParameters: queryParameters,
       );
+      return response.data;
     } on DioException catch (e) {
-      print(ApiExceptions.handeError(e));
+      debugPrint('❌ POST failed: ${ApiExceptions.handeError(e)}');
+      throw Exception(ApiExceptions.handeError(e));
     }
   }
 
-  ///PUT
-
-  Future<dynamic> put(String endpoint, Map<String, dynamic> body) async {
+  Future<dynamic> put(
+    String endpoint,
+    Map<String, dynamic> body, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
-      final response = await _dioClient.getDio().put(endpoint, data: body);
+      final response = await _dioClient.getDio().put(
+        endpoint,
+        data: body,
+        queryParameters: queryParameters,
+      );
       return response.data;
     } on DioException catch (e) {
-      return ApiExceptions.handeError(e);
+      throw Exception(ApiExceptions.handeError(e));
     }
   }
 
-  Future<dynamic> delet(String endpoint, Map<String, dynamic> body) async {
+  Future<dynamic> delet(String endpoint, [Map<String, dynamic>? body]) async {
     try {
-      final response = await _dioClient.getDio().delete(endpoint, data: body);
+      final response = await _dioClient.getDio().delete(
+        endpoint,
+        data: body ?? {},
+      );
       return response.data;
     } on DioException catch (e) {
-      return ApiExceptions.handeError(e);
+      throw Exception(ApiExceptions.handeError(e));
     }
   }
 }

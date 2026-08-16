@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:learnova/screens/start/splash_screen.dart';
+import 'package:learnova/core/config/api_config.dart';
+import 'package:learnova/core/services/realtime_service.dart';
+import 'package:learnova/screens/ip_config_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/signup_screen_state.dart';
 import 'package:learnova/state_mangment/course/download_manager_provider.dart';
@@ -1142,38 +1144,66 @@ class GamePainter extends CustomPainter {
 ///
 ///
 ///
+final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+    GlobalKey<ScaffoldMessengerState>();
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // ✅ تحميل إعدادات IP المحفوظة قبل تشغيل التطبيق
+  await ApiConfig.load();
+
+  // ✅ تهيئة خدمة Realtime إذا كان هناك توكن محفوظ
+  // (اختياري: يمكن التهيئة بعد تسجيل الدخول أو OTP)
+  await RealtimeService.instance.init();
+
+  runApp(const MyApp());
+}
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // ✅ إعداد معالج الإشعارات القادمة من WebSocket
+    RealtimeService.instance.onNotification = (data) {
+      final title = data is Map
+          ? (data['title'] ?? 'Notification')
+          : 'Notification';
+      final body = data is Map ? (data['body'] ?? '') : '';
+      scaffoldMessengerKey.currentState?.showSnackBar(
+        SnackBar(
+          content: Text(
+            body.isNotEmpty ? '$title: $body' : title,
+            style: const TextStyle(color: Colors.white),
+          ),
+          backgroundColor: Colors.black87,
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    };
+
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => SignUpScreenState()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => DownloadManagerProvider()),
-        ChangeNotifierProvider(
-          create: (_) => ThemeProvider(),
-        ), // ✅ إضافة مزود الثيم
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
       ],
       child: Consumer<ThemeProvider>(
-        // ✅ إعادة بناء MaterialApp عند تغيير الثيم
         builder: (context, themeProvider, child) {
           return MaterialApp(
-            home: const Scaffold(body: SplashScreen()),
+            debugShowCheckedModeBanner: false,
+            scaffoldMessengerKey: scaffoldMessengerKey,
+            home: const IpConfigScreen(), // ✅ تظهر شاشة الإعداد أولاً
             theme: AppTheme.lightTheme,
-            darkTheme: AppTheme.darkTheme, // ✅ إضافة الثيم الداكن
+            darkTheme: AppTheme.darkTheme,
             themeMode: themeProvider.isDarkMode
                 ? ThemeMode.dark
-                : ThemeMode.light, // ✅ تبديل الوضع
+                : ThemeMode.light,
           );
         },
       ),
     );
   }
-}
-
-void main() {
-  runApp(MyApp());
 }

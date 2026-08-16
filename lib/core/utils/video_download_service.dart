@@ -17,11 +17,10 @@ class VideoDownloadService {
   }
 
   String _cookiePath() => '${Directory.systemTemp.path}/.cookies/';
-
   Future<String?> downloadVideo({
     required String url,
     required int contentId,
-    Function(double)? onProgress,
+    Function(double, int?, int?, String?)? onProgress,
   }) async {
     try {
       final sanitizedUrl = url.replaceAll('//videos', '/videos');
@@ -33,19 +32,22 @@ class VideoDownloadService {
 
       final dir = await getTemporaryDirectory();
       final videoDir = Directory('${dir.path}/video_$contentId');
-      if (!videoDir.existsSync()) videoDir.createSync(recursive: true);
+      if (!videoDir.existsSync()) {
+        videoDir.createSync(recursive: true);
+      }
+
+      debugPrint('📁 Download directory: ${videoDir.path}');
 
       // تحميل master.m3u8
       final masterContent = await _fetchContent(sanitizedUrl, headers);
       final masterLocalPath = '${videoDir.path}/master.m3u8';
       await File(masterLocalPath).writeAsString(masterContent);
 
-      // استخراج جميع مسارات m3u8 (بما فيها الصوتية والفرعية)
+      // استخراج جميع مسارات m3u8
       final m3u8Paths = <String>{};
       for (final line in LineSplitter.split(masterContent)) {
         final trimmed = line.trim();
         if (trimmed.isEmpty || trimmed.startsWith('#')) {
-          // ابحث عن URI في وسوم EXT-X-MEDIA أو غيرها
           final uriMatch = RegExp(r'URI="([^"]+)"').firstMatch(trimmed);
           if (uriMatch != null) {
             final uri = uriMatch.group(1)!;
@@ -59,19 +61,16 @@ class VideoDownloadService {
           m3u8Paths.add(trimmed);
         }
       }
-      debugPrint('Found m3u8 paths: $m3u8Paths');
 
-      // تحميل كل ملف m3u8 وحفظه، مع قطع .ts التابعة له
+      // ✅ حساب إجمالي جميع ملفات .ts أولاً
+      int totalAllTsFiles = 0;
+      final allTsFilesByPlaylist = <String, List<String>>{};
+
       for (final relativePath in m3u8Paths) {
         final fullUrl = Uri.parse(
           sanitizedUrl,
         ).resolve(relativePath).toString();
-        debugPrint('Downloading: $relativePath');
         final content = await _fetchContent(fullUrl, headers);
-        final file = File('${videoDir.path}/$relativePath');
-        await file.writeAsString(content);
-
-        // استخراج قطع .ts من هذا الملف
         final tsLines = LineSplitter.split(content)
             .where(
               (line) =>
@@ -81,29 +80,82 @@ class VideoDownloadService {
             )
             .map((line) => line.trim())
             .toList();
+        allTsFilesByPlaylist[relativePath] = tsLines;
+        totalAllTsFiles += tsLines.length;
+      }
+
+      debugPrint('📊 Total TS files: $totalAllTsFiles');
+
+      // ✅ تحميل جميع الملفات
+      int downloadedAllTsFiles = 0;
+
+      for (final entry in allTsFilesByPlaylist.entries) {
+        final relativePath = entry.key;
+        final tsLines = entry.value;
+        final fullUrl = Uri.parse(
+          sanitizedUrl,
+        ).resolve(relativePath).toString();
+
+        // حفظ ملف m3u8
+        final content = await _fetchContent(fullUrl, headers);
+        final file = File('${videoDir.path}/$relativePath');
+        await file.writeAsString(content);
 
         for (final tsPath in tsLines) {
           final tsUrl = Uri.parse(fullUrl).resolve(tsPath).toString();
           final tsFileName = Uri.parse(tsPath).pathSegments.last;
-          if (!File('${videoDir.path}/$tsFileName').existsSync()) {
+
+          final tsFile = File('${videoDir.path}/$tsFileName');
+          if (!tsFile.existsSync()) {
             final tsBytes = await _dio.get(
               tsUrl,
               options: Options(
                 headers: headers,
                 responseType: ResponseType.bytes,
               ),
+              onReceiveProgress: (received, total) {
+                if (onProgress != null) {
+                  // ✅ النسبة داخل الجزء الحالي
+                  final partProgress = total > 0 ? received / total : 0;
+                  // ✅ التقدم الكلي
+                  final overallProgress =
+                      (downloadedAllTsFiles + partProgress) / totalAllTsFiles;
+
+                  onProgress(
+                    overallProgress.clamp(0.0, 1.0),
+                    total > 0 ? total : null,
+                    received,
+                    'Part ${downloadedAllTsFiles + 1} of $totalAllTsFiles • ${(partProgress * 100).toStringAsFixed(0)}%',
+                  );
+                }
+              },
             );
-            await File(
-              '${videoDir.path}/$tsFileName',
-            ).writeAsBytes(tsBytes.data);
+            await tsFile.writeAsBytes(tsBytes.data);
+          }
+          downloadedAllTsFiles++;
+
+          if (onProgress != null) {
+            final overallProgress = downloadedAllTsFiles / totalAllTsFiles;
+            onProgress(
+              overallProgress.clamp(0.0, 1.0),
+              null,
+              null,
+              'Part $downloadedAllTsFiles of $totalAllTsFiles • 100%',
+            );
           }
         }
       }
 
-      debugPrint('All files downloaded to $videoDir');
+      final masterFile = File(masterLocalPath);
+      if (!masterFile.existsSync()) {
+        debugPrint('❌ master.m3u8 not found after download');
+        return null;
+      }
+
+      debugPrint('✅ All files downloaded to $videoDir');
       return masterLocalPath;
     } catch (e) {
-      debugPrint('Download error: $e');
+      debugPrint('❌ Download error: $e');
       return null;
     }
   }

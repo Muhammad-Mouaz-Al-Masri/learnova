@@ -1,37 +1,30 @@
-// lib/screens/certificates/certificates_screen.dart
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:learnova/Models/courses/certificate_model.dart';
+import 'package:learnova/state_mangment/home_page/certificates_screen_provider.dart';
+import 'package:provider/provider.dart';
 
-class CertificatesScreen extends StatefulWidget {
+import 'package:dio/dio.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
+
+class CertificatesScreen extends StatelessWidget {
   const CertificatesScreen({super.key});
-
-  @override
-  State<CertificatesScreen> createState() => _CertificatesScreenState();
-}
-
-class _CertificatesScreenState extends State<CertificatesScreen> {
-  @override
-  /*void initState() {
-    super.initState();
-    // بعد بناء الواجهة، ابدأ تحميل صور الشهادات
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final provider = context.read<CertificatesScreenProvider>();
-      for (var cert in provider.certificates) {
-        provider.loadCertificateImage(cert);
-      }
-    });
-  }*/
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primaryColor = theme.primaryColor;
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final cardColor = theme.cardColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+    final dividerColor = theme.dividerColor;
 
-    return SizedBox();
-  }
-} /* ChangeNotifierProvider(
+    return ChangeNotifierProvider(
       create: (_) => CertificatesScreenProvider(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF8FF),
+        backgroundColor: backgroundColor,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -39,8 +32,8 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
             padding: const EdgeInsets.only(left: 16.0),
             child: Container(
               padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
-                color: Color(0xFFEFE8FC),
+              decoration: BoxDecoration(
+                color: primaryColor.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -61,10 +54,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
           ),
           actions: [
             IconButton(
-              icon: Icon(
-                Icons.notifications_none_outlined,
-                color: primaryColor,
-              ),
+              icon: Icon(Icons.notifications_none_outlined, color: textColor),
               onPressed: () {},
             ),
             const SizedBox(width: 8),
@@ -73,10 +63,31 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
         body: Consumer<CertificatesScreenProvider>(
           builder: (context, provider, child) {
             if (provider.isLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return Center(
+                child: CircularProgressIndicator(color: primaryColor),
+              );
             }
             if (provider.error != null) {
-              return Center(child: Text('Error: ${provider.error}'));
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Error: ${provider.error}',
+                      style: TextStyle(color: textColor),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => provider.fetchCertificates(),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryColor,
+                      ),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+              );
             }
 
             return SingleChildScrollView(
@@ -85,33 +96,39 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'My Certificates',
                     style: TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      color: textColor,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Celebrate your achievements, ${provider.studentName}!',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
-                      color: Colors.black54,
+                      color: secondaryTextColor,
                       height: 1.3,
                     ),
                   ),
                   const SizedBox(height: 20),
-                  _buildStatsGrid(provider, primaryColor),
+                  _buildStatsGrid(
+                    provider,
+                    primaryColor,
+                    textColor,
+                    secondaryTextColor,
+                  ),
                   const SizedBox(height: 24),
                   if (provider.certificates.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
+                    Padding(
+                      padding: const EdgeInsets.all(32),
                       child: Center(
                         child: Text(
                           'No certificates yet. Complete a course to earn one!',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: secondaryTextColor),
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     )
@@ -126,11 +143,20 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                           context,
                           cert,
                           primaryColor,
+                          cardColor,
+                          textColor,
+                          secondaryTextColor,
                         );
                       },
                     ),
                   const SizedBox(height: 8),
-                  _buildMilestoneCard(provider, primaryColor),
+                  _buildMilestoneCard(
+                    provider,
+                    primaryColor,
+                    cardColor,
+                    textColor,
+                    secondaryTextColor,
+                  ),
                   const SizedBox(height: 30),
                 ],
               ),
@@ -145,6 +171,8 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
   Widget _buildStatsGrid(
     CertificatesScreenProvider provider,
     Color primaryColor,
+    Color textColor,
+    Color secondaryTextColor,
   ) {
     return Column(
       children: [
@@ -155,6 +183,8 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 'TOTAL EARNED',
                 '${provider.totalEarned}',
                 primaryColor,
+                textColor,
+                secondaryTextColor,
               ),
             ),
             const SizedBox(width: 12),
@@ -163,6 +193,8 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 'LAST COMPLETED',
                 provider.lastCompleted,
                 primaryColor,
+                textColor,
+                secondaryTextColor,
               ),
             ),
           ],
@@ -175,6 +207,8 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 'TOP CATEGORY',
                 provider.topCategory,
                 primaryColor,
+                textColor,
+                secondaryTextColor,
               ),
             ),
             const SizedBox(width: 12),
@@ -183,6 +217,8 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 'LEARNING HOURS',
                 provider.learningHours,
                 primaryColor,
+                textColor,
+                secondaryTextColor,
               ),
             ),
           ],
@@ -191,11 +227,17 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
     );
   }
 
-  Widget _buildStatItem(String label, String value, Color primaryColor) {
+  Widget _buildStatItem(
+    String label,
+    String value,
+    Color primaryColor,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF6F0FE),
+        color: primaryColor.withOpacity(0.05),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -203,10 +245,10 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
         children: [
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.bold,
-              color: Colors.black54,
+              color: secondaryTextColor,
               letterSpacing: 0.5,
             ),
           ),
@@ -218,6 +260,8 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
               fontWeight: FontWeight.bold,
               color: primaryColor,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -229,11 +273,14 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
     BuildContext context,
     CertificateModel cert,
     Color primaryColor,
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
   ) {
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3EDFC).withOpacity(0.6),
+        color: primaryColor.withOpacity(0.05),
         borderRadius: BorderRadius.circular(20),
       ),
       padding: const EdgeInsets.all(12),
@@ -244,10 +291,6 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
             onTap: () {
               if (cert.imageBytes != null) {
                 _showFullImage(context, cert.imageBytes!, cert.courseTitle);
-              } else if (!cert.isLoadingImage) {
-                context.read<CertificatesScreenProvider>().loadCertificateImage(
-                  cert,
-                );
               }
             },
             child: ClipRRect(
@@ -255,18 +298,16 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
               child: AspectRatio(
                 aspectRatio: 1.6,
                 child: Container(
-                  color: Colors.white,
+                  color: cardColor,
                   child: cert.imageBytes != null
                       ? Image.memory(cert.imageBytes!, fit: BoxFit.cover)
-                      : cert.isLoadingImage
-                      ? const Center(child: CircularProgressIndicator())
                       : Stack(
                           alignment: Alignment.center,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.card_membership_rounded,
                               size: 48,
-                              color: Color(0xFF9D4EDD),
+                              color: primaryColor,
                             ),
                             Positioned(
                               bottom: 8,
@@ -278,7 +319,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                                   shape: BoxShape.circle,
                                 ),
                                 child: const Icon(
-                                  Icons.search,
+                                  Icons.visibility,
                                   color: Colors.white,
                                   size: 16,
                                 ),
@@ -295,7 +336,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardColor,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
@@ -308,23 +349,23 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                     Expanded(
                       child: Text(
                         cert.courseTitle,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+                          color: textColor,
                           height: 1.25,
                         ),
                       ),
                     ),
                     Container(
                       padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF9EAD9),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.1),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.verified_rounded,
-                        color: Color(0xFFD97706),
+                        color: Colors.orange,
                         size: 16,
                       ),
                     ),
@@ -333,7 +374,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 const SizedBox(height: 4),
                 Text(
                   cert.issuedAt,
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                  style: TextStyle(fontSize: 11, color: secondaryTextColor),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -361,7 +402,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                       child: Container(
                         height: 38,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3EDFC),
+                          color: primaryColor.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: InkWell(
@@ -403,11 +444,14 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
   Widget _buildMilestoneCard(
     CertificatesScreenProvider provider,
     Color primaryColor,
+    Color cardColor,
+    Color textColor,
+    Color secondaryTextColor,
   ) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFF3EDFC).withOpacity(0.6),
+        color: primaryColor.withOpacity(0.05),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -415,7 +459,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFEFE8FC),
+              color: primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
@@ -433,7 +477,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                 const SizedBox(height: 2),
                 Text(
                   '${provider.totalEarned} Certificates Earned',
-                  style: const TextStyle(fontSize: 10, color: Colors.black54),
+                  style: TextStyle(fontSize: 10, color: secondaryTextColor),
                 ),
               ],
             ),
@@ -443,26 +487,26 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: cardColor,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               children: [
                 Text(
                   'Keep it up, ${provider.studentName}!',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: textColor,
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   'Finish your current course to earn your next professional badge.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 11,
-                    color: Colors.black54,
+                    color: secondaryTextColor,
                     height: 1.3,
                   ),
                 ),
@@ -471,7 +515,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
                   width: double.infinity,
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF6F0FE),
+                      backgroundColor: primaryColor.withOpacity(0.05),
                       side: BorderSide.none,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
@@ -527,7 +571,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
     );
   }
 
-  // ── تحميل وفتح PDF للتحميل الخارجي ──
+  // ── تحميل وفتح PDF ──
   Future<void> _openCertificate(BuildContext context, String url) async {
     try {
       ScaffoldMessenger.of(
@@ -554,4 +598,4 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
       }
     }
   }
-}*/
+}

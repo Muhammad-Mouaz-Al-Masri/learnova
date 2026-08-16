@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/Models/courses/section_model.dart';
@@ -32,6 +34,7 @@ class CourseDetailsProvider extends ChangeNotifier {
     } catch (e) {
       error = e.toString();
     } finally {
+      Timer.periodic(Duration(seconds: 10), (timer) {});
       isLoading = false;
       notifyListeners();
     }

@@ -147,20 +147,16 @@ class OtpScreen extends StatelessWidget {
 
                               // استدعاء التحقق (يفترض أن يخزّن التوكن داخل AuthProvider)
                               if (login == false) {
-                                print(readAuth.userModel.fullName);
-                                print(readAuth.userModel.fullName);
-                                print(readAuth.userModel.fullName);
-                                print(readAuth.userModel.fullName);
                                 await state.verifyAndContinue(
                                   context,
-                                  readAuth.userModel,
+                                  readAuth.userModel!,
                                   read.passwordController.text,
                                   read.confirmPasswordController.text,
                                 );
                               } else {
                                 await state.verifyAndContinue(
                                   context,
-                                  readAuth.userModel,
+                                  readAuth.userModel!,
                                   readAuth.password,
                                   readAuth.confirmPassword,
                                 );

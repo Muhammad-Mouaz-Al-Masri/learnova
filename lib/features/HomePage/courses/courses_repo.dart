@@ -81,4 +81,26 @@ class CoursesRepo {
     final result = await apiServices.get('student/courses?$cleanQuery');
     return CourseResponse.fromJson(result);
   }
+
+  // ✅ جلب الكورسات المقترحة
+  Future<List<Course>> getSuggestedCourses() async {
+    try {
+      final result = await apiServices.get('student/courses/suggested');
+      final List<dynamic> data = result['data'] ?? [];
+      return data.map((e) => Course.fromJson(e)).toList();
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // ✅ جلب الكورسات الأعلى تقييماً
+  Future<List<Course>> getTopRatedCourses() async {
+    try {
+      final result = await apiServices.get('student/courses/top-rated');
+      final List<dynamic> data = result['data'] ?? [];
+      return data.map((e) => Course.fromJson(e)).toList();
+    } catch (e) {
+      rethrow;
+    }
+  }
 }
