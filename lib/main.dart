@@ -5,6 +5,7 @@ import 'package:learnova/screens/ip_config_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/signup_screen_state.dart';
 import 'package:learnova/state_mangment/course/download_manager_provider.dart';
+import 'package:learnova/state_mangment/course_chat_state.dart';
 import 'package:learnova/state_mangment/theme_provider.dart';
 import 'package:learnova/theme/theme.dart';
 import 'package:provider/provider.dart';
@@ -1189,6 +1190,7 @@ class MyApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => DownloadManagerProvider()),
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        ChangeNotifierProvider(create: (_) => CourseChatState()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (context, themeProvider, child) {

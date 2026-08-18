@@ -10,16 +10,20 @@ class FilterResultsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryColor = Theme.of(context).primaryColor;
+    final theme = Theme.of(context);
+    final primaryColor = theme.primaryColor;
+    final backgroundColor = theme.scaffoldBackgroundColor;
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+
     return Consumer<FilterResultsProvider>(
       builder: (context, provider, child) {
         return Scaffold(
-          backgroundColor: const Color(0xFFFAF8FF),
+          backgroundColor: backgroundColor,
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.black87),
+              icon: Icon(Icons.arrow_back, color: textColor),
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
@@ -34,10 +38,17 @@ class FilterResultsScreen extends StatelessWidget {
           body: provider.isLoading
               ? const Center(child: CircularProgressIndicator())
               : provider.error != null
-              ? Center(child: Text('Error: ${provider.error}'))
+              ? Center(
+                  child: Text(
+                    'Error: ${provider.error}',
+                    style: TextStyle(color: textColor),
+                  ),
+                )
               : Column(
                   children: [
-                    // صف التحكم (الترتيب + طريقة العرض)
+                    // ==================================================
+                    // صف التحكم
+                    // ==================================================
                     Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,
@@ -46,26 +57,26 @@ class FilterResultsScreen extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          // قائمة منسدلة للترتيب
+                          // Sort
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: theme.cardColor,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade300),
+                              border: Border.all(color: theme.dividerColor),
                             ),
                             child: DropdownButtonHideUnderline(
                               child: DropdownButton<SortOption>(
                                 value: provider.sortOption,
                                 isDense: true,
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.keyboard_arrow_down_rounded,
-                                  color: Colors.black87,
+                                  color: textColor,
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
+                                  color: textColor,
                                 ),
                                 onChanged: (SortOption? newOption) {
                                   if (newOption != null) {
@@ -83,19 +94,21 @@ class FilterResultsScreen extends StatelessWidget {
                               ),
                             ),
                           ),
-                          // زريّ عرض (قائمة / شبكة)
+
+                          // View type
                           Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: theme.cardColor,
                               borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade300),
+                              border: Border.all(color: theme.dividerColor),
                             ),
                             child: Row(
                               children: [
                                 InkWell(
                                   onTap: () =>
                                       provider.setViewType(ViewType.list),
+                                  borderRadius: BorderRadius.circular(8),
                                   child: Container(
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
@@ -117,6 +130,7 @@ class FilterResultsScreen extends StatelessWidget {
                                 InkWell(
                                   onTap: () =>
                                       provider.setViewType(ViewType.grid),
+                                  borderRadius: BorderRadius.circular(8),
                                   child: Container(
                                     padding: const EdgeInsets.all(6),
                                     decoration: BoxDecoration(
@@ -140,39 +154,53 @@ class FilterResultsScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    // عرض النتائج
+
+                    // ==================================================
+                    // النتائج
+                    // ==================================================
                     Expanded(
                       child: provider.courses.isEmpty
-                          ? const Center(child: Text('No courses found'))
+                          ? Center(
+                              child: Text(
+                                'No courses found',
+                                style: TextStyle(color: textColor),
+                              ),
+                            )
                           : provider.viewType == ViewType.list
                           ? ListView.builder(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
+                                vertical: 4,
                               ),
                               itemCount: provider.courses.length,
-                              itemBuilder: (context, index) => _buildListCard(
-                                context,
-                                provider.courses[index],
-                                primaryColor,
-                              ),
+                              itemBuilder: (context, index) {
+                                return _buildListCard(
+                                  context,
+                                  provider.courses[index],
+                                  primaryColor,
+                                );
+                              },
                             )
                           : GridView.builder(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
+                                vertical: 4,
                               ),
                               gridDelegate:
                                   const SliverGridDelegateWithFixedCrossAxisCount(
                                     crossAxisCount: 2,
                                     crossAxisSpacing: 12,
                                     mainAxisSpacing: 12,
-                                    childAspectRatio: 0.8,
+                                    childAspectRatio: 0.76,
                                   ),
                               itemCount: provider.courses.length,
-                              itemBuilder: (context, index) => _buildGridCard(
-                                context,
-                                provider.courses[index],
-                                primaryColor,
-                              ),
+                              itemBuilder: (context, index) {
+                                return _buildGridCard(
+                                  context,
+                                  provider.courses[index],
+                                  primaryColor,
+                                );
+                              },
                             ),
                     ),
                   ],
@@ -182,28 +210,46 @@ class FilterResultsScreen extends StatelessWidget {
     );
   }
 
-  // ---------- بطاقة العرض القائمة ----------
+  // ==============================================================
+  // List Card
+  // ==============================================================
+
   Widget _buildListCard(
     BuildContext context,
     Course course,
     Color primaryColor,
   ) {
+    final theme = Theme.of(context);
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+
+    final bool isEnrolled = course.isEnrolled;
+
+    final bool hasDiscount =
+        !isEnrolled &&
+        course.pricing.hasActiveDiscount &&
+        course.pricing.originalPrice > course.pricing.finalPrice;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: theme.cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
         onTap: () => _navigateToCourse(context, course),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
+              // ==================================================
+              // صورة الكورس
+              // ==================================================
               ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
-                  course.teacher.avatarUrl.isNotEmpty
-                      ? course.teacher.avatarUrl
-                      : 'https://via.placeholder.com/640x480',
+                  course.coverImage.isNotEmpty
+                      ? course.coverImage
+                      : course.teacher.avatarUrl,
                   width: 80,
                   height: 80,
                   fit: BoxFit.cover,
@@ -215,36 +261,138 @@ class FilterResultsScreen extends StatelessWidget {
                   ),
                 ),
               ),
+
               const SizedBox(width: 12),
+
+              // ==================================================
+              // البيانات
+              // ==================================================
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       course.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 14,
+                        color: textColor,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+
                     const SizedBox(height: 4),
+
                     Text(
                       course.teacher.fullName,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                      style: TextStyle(color: secondaryTextColor, fontSize: 12),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 4),
+
+                    const SizedBox(height: 8),
+
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
-                          '\$${course.price}',
-                          style: TextStyle(
-                            color: primaryColor,
-                            fontWeight: FontWeight.bold,
+                        // ==================================================
+                        // السعر
+                        // ==================================================
+                        if (!isEnrolled)
+                          Expanded(
+                            child: hasDiscount
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            '\$${course.pricing.originalPrice.toStringAsFixed(2)}',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              color: secondaryTextColor,
+                                              decoration:
+                                                  TextDecoration.lineThrough,
+                                              decorationColor: Colors.red,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 5),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 5,
+                                              vertical: 2,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: Colors.red.withOpacity(
+                                                0.1,
+                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(5),
+                                            ),
+                                            child: Text(
+                                              '-${course.pricing.discountPercentage.toStringAsFixed(0)}%',
+                                              style: const TextStyle(
+                                                fontSize: 8,
+                                                fontWeight: FontWeight.bold,
+                                                color: Colors.red,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '\$${course.pricing.finalPrice.toStringAsFixed(2)}',
+                                        style: TextStyle(
+                                          color: primaryColor,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    ],
+                                  )
+                                : Text(
+                                    '\$${course.pricing.finalPrice.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      color: primaryColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                          ),
+
+                        // ==================================================
+                        // إذا كان مسجلاً لا يظهر سعر
+                        // ==================================================
+                        if (!isEnrolled) const SizedBox(width: 8),
+
+                        // ==================================================
+                        // الحالة
+                        // ==================================================
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isEnrolled
+                                ? Colors.green.withOpacity(0.1)
+                                : primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            isEnrolled ? 'Enrolled' : 'Enroll',
+                            style: TextStyle(
+                              color: isEnrolled ? Colors.green : primaryColor,
+                              fontSize: 9,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
-                        const Spacer(),
                       ],
                     ),
                   ],
@@ -257,65 +405,213 @@ class FilterResultsScreen extends StatelessWidget {
     );
   }
 
-  // ---------- بطاقة العرض الشبكي ----------
+  // ==============================================================
+  // Grid Card
+  // ==============================================================
+
   Widget _buildGridCard(
     BuildContext context,
     Course course,
     Color primaryColor,
   ) {
+    final theme = Theme.of(context);
+    final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+    final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+
+    final bool isEnrolled = course.isEnrolled;
+
+    final bool hasDiscount =
+        !isEnrolled &&
+        course.pricing.hasActiveDiscount &&
+        course.pricing.originalPrice > course.pricing.finalPrice;
+
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      color: theme.cardColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
         onTap: () => _navigateToCourse(context, course),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // ==================================================
+            // صورة
+            // ==================================================
             Expanded(
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(12),
-                ),
-                child: Image.network(
-                  course.teacher.avatarUrl.isNotEmpty
-                      ? course.teacher.avatarUrl
-                      : 'https://via.placeholder.com/640x480',
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: Colors.grey[200],
-                    child: const Icon(Icons.image),
+              child: Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(14),
+                    ),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: double.infinity,
+                      child: Image.network(
+                        course.coverImage.isNotEmpty
+                            ? course.coverImage
+                            : course.teacher.avatarUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: Colors.grey[200],
+                          child: const Icon(Icons.image),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+
+                  // ==================================================
+                  // الخصم
+                  // ==================================================
+                  if (hasDiscount)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '-${course.pricing.discountPercentage.toStringAsFixed(0)}%',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // ==================================================
+                  // Enrolled
+                  // ==================================================
+                  if (isEnrolled)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'Enrolled',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
             ),
+
+            // ==================================================
+            // معلومات الكورس
+            // ==================================================
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     course.title,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
+                      color: textColor,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        '\$${course.price}',
-                        style: TextStyle(
-                          color: primaryColor,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
+
+                  const SizedBox(height: 5),
+
+                  Text(
+                    course.teacher.fullName,
+                    style: TextStyle(color: secondaryTextColor, fontSize: 10),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+
+                  const SizedBox(height: 7),
+
+                  // ==================================================
+                  // السعر
+                  // ==================================================
+                  if (!isEnrolled)
+                    hasDiscount
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                children: [
+                                  Text(
+                                    '\$${course.pricing.originalPrice.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: secondaryTextColor,
+                                      decoration: TextDecoration.lineThrough,
+                                      decorationColor: Colors.red,
+                                    ),
+                                  ),
+
+                                  const SizedBox(width: 5),
+
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: Text(
+                                      '-${course.pricing.discountPercentage.toStringAsFixed(0)}%',
+                                      style: const TextStyle(
+                                        fontSize: 8,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.red,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 2),
+
+                              Text(
+                                '\$${course.pricing.finalPrice.toStringAsFixed(2)}',
+                                style: TextStyle(
+                                  color: primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Text(
+                            '\$${course.pricing.finalPrice.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              color: primaryColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
                 ],
               ),
             ),

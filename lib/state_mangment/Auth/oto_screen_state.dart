@@ -85,7 +85,7 @@ class OtpScreenState extends ChangeNotifier {
 
         if (user != null) {
           await RealtimeService.instance.init();
-          await RealtimeService.instance.subscribeToUserChannel(user!.id);
+          await RealtimeService.instance.subscribeToUserChannel(user.id);
           await RealtimeService.instance.init();
           await RealtimeService.instance.subscribeToUserChannel(user.id);
           debugPrint('========================================');

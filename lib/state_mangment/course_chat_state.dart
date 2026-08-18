@@ -3,6 +3,7 @@ import 'package:learnova/core/services/realtime_service.dart';
 import 'package:learnova/screens/chat/ChatMessageModel.dart';
 import 'package:learnova/screens/chat/ChatRepo.dart';
 import 'package:learnova/screens/chat/conversation_model.dart';
+import 'dart:convert';
 
 class CourseChatState extends ChangeNotifier {
   final ChatRepo _repo = ChatRepo();
@@ -73,7 +74,6 @@ class CourseChatState extends ChangeNotifier {
     if (text.trim().isEmpty) return;
     try {
       await _repo.sendMessage(conversationId: conversationId, body: text);
-      await loadMessages(conversationId);
     } catch (e) {
       debugPrint('❌ sendMessage error: $e');
     }
@@ -187,25 +187,80 @@ class CourseChatState extends ChangeNotifier {
   }
 
   // ✅ الاستماع للرسائل الجديدة عبر WebSocket
-  void listenToMessages(int conversationId) {
-    RealtimeService.instance.onChatMessage = (channel, data) {
+  void listenToMessages(int conversationId) async {
+    if (_disposed) return;
+
+    final realtime = RealtimeService.instance;
+
+    try {
+      // التأكد من وجود اتصال WebSocket
+      await realtime.connect();
+
       if (_disposed) return;
-      try {
-        final message = ChatMessageModel.fromJson(data);
-        if (message.conversationId == conversationId) {
-          _messages.add(message);
-          notifyListeners();
+
+      realtime.onChatMessage = (channel, data) {
+        if (_disposed) return;
+
+        final expectedChannel = 'private-conversation.$conversationId';
+
+        if (channel != expectedChannel) {
+          return;
         }
-      } catch (e) {
-        debugPrint('❌ Failed to parse incoming message: $e');
-      }
-    };
-    RealtimeService.instance.subscribeToConversation(conversationId);
+
+        try {
+          dynamic messageData = data;
+
+          // أحيانًا Reverb يعيد data كـ String
+          if (messageData is String) {
+            messageData = jsonDecode(messageData);
+          }
+
+          if (messageData is! Map) {
+            debugPrint('❌ Invalid realtime message data: $messageData');
+            return;
+          }
+
+          final message = ChatMessageModel.fromJson(
+            Map<String, dynamic>.from(messageData),
+          );
+
+          // التأكد أن الرسالة تخص هذه المحادثة
+          if (message.conversationId != conversationId) {
+            return;
+          }
+
+          // منع التكرار
+          final alreadyExists = _messages.any((item) => item.id == message.id);
+
+          if (alreadyExists) {
+            debugPrint('⚠️ Message ${message.id} already exists');
+            return;
+          }
+
+          _messages.add(message);
+
+          debugPrint('✅ New realtime message: ${message.id}');
+
+          notifyListeners();
+        } catch (e) {
+          debugPrint('❌ Failed to parse incoming message: $e');
+        }
+      };
+
+      await realtime.subscribeToConversation(conversationId);
+
+      debugPrint('✅ Listening to conversation $conversationId');
+    } catch (e) {
+      debugPrint('❌ Failed to listen to conversation: $e');
+    }
   }
 
-  void stopListening(int conversationId) {
+  Future<void> stopListening(int conversationId) async {
+    if (_disposed) return;
+
+    await RealtimeService.instance.unsubscribeFromConversation(conversationId);
+
     RealtimeService.instance.onChatMessage = null;
-    RealtimeService.instance.unsubscribeFromConversation(conversationId);
   }
 
   @override

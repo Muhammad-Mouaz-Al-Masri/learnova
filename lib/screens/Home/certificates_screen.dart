@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:learnova/Models/courses/certificate_model.dart';
 import 'package:learnova/state_mangment/home_page/certificates_screen_provider.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد LoadingWidget
 import 'package:provider/provider.dart';
 
 import 'package:dio/dio.dart';
@@ -62,10 +63,9 @@ class CertificatesScreen extends StatelessWidget {
         ),
         body: Consumer<CertificatesScreenProvider>(
           builder: (context, provider, child) {
+            // ✅ استبدال CircularProgressIndicator بـ LoadingWidget
             if (provider.isLoading) {
-              return Center(
-                child: CircularProgressIndicator(color: primaryColor),
-              );
+              return const LoadingWidget(); // استخدام Lottie
             }
             if (provider.error != null) {
               return Center(

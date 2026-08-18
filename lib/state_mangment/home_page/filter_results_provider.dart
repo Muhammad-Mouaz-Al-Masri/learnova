@@ -58,21 +58,20 @@ class FilterResultsProvider extends ChangeNotifier {
       case SortOption.nameAsc:
         _courses.sort((a, b) => a.title.compareTo(b.title));
         break;
+
       case SortOption.nameDesc:
         _courses.sort((a, b) => b.title.compareTo(a.title));
         break;
+
       case SortOption.priceAsc:
         _courses.sort(
-          (a, b) => (double.tryParse(a.price) ?? 0).compareTo(
-            double.tryParse(b.price) ?? 0,
-          ),
+          (a, b) => a.pricing.finalPrice.compareTo(b.pricing.finalPrice),
         );
         break;
+
       case SortOption.priceDesc:
         _courses.sort(
-          (a, b) => (double.tryParse(b.price) ?? 0).compareTo(
-            double.tryParse(a.price) ?? 0,
-          ),
+          (a, b) => b.pricing.finalPrice.compareTo(a.pricing.finalPrice),
         );
         break;
     }

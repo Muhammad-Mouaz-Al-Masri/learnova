@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:learnova/Models/courses/certificate_model.dart';
 import 'package:learnova/core/network/api_services.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد withMinimumLoading
 
 class CertificatesScreenProvider extends ChangeNotifier {
   final ApiServices _api = ApiServices();
@@ -50,30 +51,32 @@ class CertificatesScreenProvider extends ChangeNotifier {
     fetchCertificates();
   }
 
+  // ✅ إضافة withMinimumLoading لضمان ظهور التحميل لمدة ثانيتين
   Future<void> fetchCertificates() async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      // ✅ طباعة التوكن للتحقق
-      final token = await PrefHelper.getToken();
-      debugPrint('🔑 Token for certificates: $token');
+      await withMinimumLoading(() async {
+        final token = await PrefHelper.getToken();
+        debugPrint('🔑 Token for certificates: $token');
 
-      final result = await _api.get('student/certificates');
-      debugPrint('✅ Certificates response: $result');
+        final result = await _api.get('student/certificates');
+        debugPrint('✅ Certificates response: $result');
 
-      final data = result['data'];
-      _studentName = data['student_name'] ?? '';
-      _totalEarned = data['certificates_count'] ?? 0;
-      final List<dynamic> certsJson = data['certificates'] ?? [];
-      _certificates = certsJson
-          .map((e) => CertificateModel.fromJson(e as Map<String, dynamic>))
-          .toList();
+        final data = result['data'];
+        _studentName = data['student_name'] ?? '';
+        _totalEarned = data['certificates_count'] ?? 0;
+        final List<dynamic> certsJson = data['certificates'] ?? [];
+        _certificates = certsJson
+            .map((e) => CertificateModel.fromJson(e as Map<String, dynamic>))
+            .toList();
 
-      debugPrint('📊 Certificates loaded: ${_certificates.length}');
-      debugPrint('👤 Student: $_studentName');
-      debugPrint('🏆 Total: $_totalEarned');
+        debugPrint('📊 Certificates loaded: ${_certificates.length}');
+        debugPrint('👤 Student: $_studentName');
+        debugPrint('🏆 Total: $_totalEarned');
+      }());
 
       _isLoading = false;
       notifyListeners();

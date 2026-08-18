@@ -7,6 +7,7 @@ import 'package:learnova/Models/courses/note_model.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/features/HomePage/courses/note_repo.dart';
 import 'package:learnova/features/HomePage/courses/progress_repo.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد withMinimumLoading
 
 class VideoScreenProvider extends ChangeNotifier {
   final String playbackUrl;
@@ -103,6 +104,7 @@ class VideoScreenProvider extends ChangeNotifier {
     _reinitializePlayer();
   }
 
+  // ✅ إضافة withMinimumLoading لتهيئة المشغل
   Future<void> _initPlayer() async {
     _isLoading = true;
     _errorMessage = null;
@@ -110,22 +112,74 @@ class VideoScreenProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (localPath != null && localPath!.isNotEmpty) {
-        final file = File(localPath!);
-        if (!file.existsSync()) {
-          debugPrint('❌ File does not exist: $localPath');
-          _errorMessage = 'Downloaded file not found.';
-          _isLoading = false;
-          notifyListeners();
+      // تغليف عملية التهيئة بـ withMinimumLoading لضمان ظهور التحميل لثانيتين
+      await withMinimumLoading(() async {
+        if (localPath != null && localPath!.isNotEmpty) {
+          final file = File(localPath!);
+          if (!file.existsSync()) {
+            debugPrint('❌ File does not exist: $localPath');
+            _errorMessage = 'Downloaded file not found.';
+            return;
+          }
+
+          debugPrint('✅ Playing LOCAL file: $localPath');
+          debugPrint('📝 Lesson ID for local playback: $lessonId');
+
+          final dataSource = BetterPlayerDataSource(
+            BetterPlayerDataSourceType.file,
+            localPath!,
+          );
+
+          _playerController = BetterPlayerController(
+            BetterPlayerConfiguration(
+              autoPlay: true,
+              looping: false,
+              aspectRatio: 16 / 9,
+              fit: BoxFit.contain,
+              controlsConfiguration: BetterPlayerControlsConfiguration(
+                showControls: true,
+                enableAudioTracks: false,
+                enableSubtitles: false,
+                enablePlayPause: true,
+                enableProgressBar: true,
+                enableSkips: false,
+                enableFullscreen: true,
+                enableQualities: true,
+                enablePlaybackSpeed: true,
+              ),
+              errorBuilder: _buildErrorWidget,
+            ),
+          );
+
+          await _playerController!.setupDataSource(dataSource);
+
+          _playerController!.videoPlayerController?.addListener(
+            _checkVideoCompletion,
+          );
+
+          debugPrint('🔄 Starting progress timer for LOCAL file...');
+          _startProgressTimer();
           return;
         }
 
-        debugPrint('✅ Playing LOCAL file: $localPath');
-        debugPrint('📝 Lesson ID for local playback: $lessonId');
+        // تشغيل من الشبكة
+        final token = await PrefHelper.getToken();
+        final Map<String, String> headers = {};
+        if (token != null && token.isNotEmpty) {
+          headers['Authorization'] = 'Bearer $token';
+        }
+
+        debugPrint('🌐 Playing NETWORK video for lesson: $lessonId');
 
         final dataSource = BetterPlayerDataSource(
-          BetterPlayerDataSourceType.file,
-          localPath!,
+          BetterPlayerDataSourceType.network,
+          playbackUrl,
+          cacheConfiguration: BetterPlayerCacheConfiguration(
+            useCache: true,
+            maxCacheSize: 200 * 1024 * 1024,
+            maxCacheFileSize: 100 * 1024 * 1024,
+          ),
+          headers: headers,
         );
 
         _playerController = BetterPlayerController(
@@ -155,67 +209,13 @@ class VideoScreenProvider extends ChangeNotifier {
           _checkVideoCompletion,
         );
 
-        _isLoading = false;
-        notifyListeners();
-
-        debugPrint('🔄 Starting progress timer for LOCAL file...');
+        await _loadSavedProgress();
+        debugPrint('🔄 Starting progress timer for NETWORK...');
         _startProgressTimer();
-        return;
-      }
+      }());
 
-      // تشغيل من الشبكة
-      final token = await PrefHelper.getToken();
-      final Map<String, String> headers = {};
-      if (token != null && token.isNotEmpty) {
-        headers['Authorization'] = 'Bearer $token';
-      }
-
-      debugPrint('🌐 Playing NETWORK video for lesson: $lessonId');
-
-      final dataSource = BetterPlayerDataSource(
-        BetterPlayerDataSourceType.network,
-        playbackUrl,
-        cacheConfiguration: BetterPlayerCacheConfiguration(
-          useCache: true,
-          maxCacheSize: 200 * 1024 * 1024,
-          maxCacheFileSize: 100 * 1024 * 1024,
-        ),
-        headers: headers,
-      );
-
-      _playerController = BetterPlayerController(
-        BetterPlayerConfiguration(
-          autoPlay: true,
-          looping: false,
-          aspectRatio: 16 / 9,
-          fit: BoxFit.contain,
-          controlsConfiguration: BetterPlayerControlsConfiguration(
-            showControls: true,
-            enableAudioTracks: false,
-            enableSubtitles: false,
-            enablePlayPause: true,
-            enableProgressBar: true,
-            enableSkips: false,
-            enableFullscreen: true,
-            enableQualities: true,
-            enablePlaybackSpeed: true,
-          ),
-          errorBuilder: _buildErrorWidget,
-        ),
-      );
-
-      await _playerController!.setupDataSource(dataSource);
-
-      _playerController!.videoPlayerController?.addListener(
-        _checkVideoCompletion,
-      );
-
-      await _loadSavedProgress();
       _isLoading = false;
       notifyListeners();
-
-      debugPrint('🔄 Starting progress timer for NETWORK...');
-      _startProgressTimer();
     } catch (e) {
       _errorMessage = e.toString();
       _isLoading = false;
@@ -276,7 +276,6 @@ class VideoScreenProvider extends ChangeNotifier {
   void _sendProgress({bool isFinished = false}) async {
     if (_playerController == null) return;
 
-    // ✅ إذا تم إرسال النهاية بالفعل، لا ترسل مرة أخرى
     if (_completionSent && !isFinished) return;
 
     final position = _playerController!.videoPlayerController?.value.position;
@@ -424,20 +423,33 @@ class VideoScreenProvider extends ChangeNotifier {
 
     try {
       final repo = NoteRepo();
+
+      // 1. إضافة الملاحظة
       await repo.addNote(
         lessonId: lessonId,
         noteText: noteText,
         videoTimestampSeconds: timestampSeconds,
         isPrivate: false,
       );
-      await fetchNotes();
+
+      // 2. إعادة جلب الملاحظات بعد نجاح الإضافة
+      try {
+        await fetchNotes();
+      } catch (e) {
+        debugPrint('⚠️ Note added, but failed to refresh public notes: $e');
+      }
+
       _isSubmittingNote = false;
       notifyListeners();
+
+      // الإضافة نجحت
       return true;
     } catch (e) {
-      debugPrint('Failed to add note: $e');
+      debugPrint('❌ Failed to add public note: $e');
+
       _isSubmittingNote = false;
       notifyListeners();
+
       return false;
     }
   }
@@ -448,20 +460,33 @@ class VideoScreenProvider extends ChangeNotifier {
 
     try {
       final repo = NoteRepo();
+
+      // 1. إضافة الملاحظة
       await repo.addNote(
         lessonId: lessonId,
         noteText: noteText,
         videoTimestampSeconds: timestampSeconds,
         isPrivate: true,
       );
-      await fetchPrivateNotes();
+
+      // 2. إعادة جلب الملاحظات الخاصة بعد نجاح الإضافة
+      try {
+        await fetchPrivateNotes();
+      } catch (e) {
+        debugPrint('⚠️ Note added, but failed to refresh private notes: $e');
+      }
+
       _isSubmittingNote = false;
       notifyListeners();
+
+      // الإضافة نجحت
       return true;
     } catch (e) {
-      debugPrint('Failed to add private note: $e');
+      debugPrint('❌ Failed to add private note: $e');
+
       _isSubmittingNote = false;
       notifyListeners();
+
       return false;
     }
   }

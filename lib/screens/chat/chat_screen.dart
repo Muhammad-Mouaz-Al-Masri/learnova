@@ -30,6 +30,64 @@ class _CourseChatState extends State<CourseChat> {
   int? _highlightedMessageId;
   CourseChatState? _chatState;
 
+  bool _isSearching = false;
+  final TextEditingController _searchController = TextEditingController();
+
+  List<ChatMessageModel> _searchResults = [];
+  int _currentSearchIndex = 0;
+
+  final Map<int, GlobalKey> _messageKeys = {};
+  void _startSearch() {
+    setState(() {
+      _isSearching = true;
+    });
+
+    _searchController.addListener(_performSearch);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _searchController.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _searchController.text.length,
+      );
+    });
+  }
+
+  void _stopSearch() {
+    _searchController.removeListener(_performSearch);
+
+    setState(() {
+      _isSearching = false;
+      _searchResults.clear();
+      _currentSearchIndex = 0;
+    });
+
+    _searchController.clear();
+  }
+
+  void _performSearch() {
+    final query = _searchController.text.trim().toLowerCase();
+
+    if (query.isEmpty) {
+      setState(() {
+        _searchResults.clear();
+        _currentSearchIndex = 0;
+      });
+      return;
+    }
+
+    final chatState = context.read<CourseChatState>();
+
+    final results = chatState.messages.where((message) {
+      return message.body.toLowerCase().contains(query) ||
+          message.senderName.toLowerCase().contains(query);
+    }).toList();
+
+    setState(() {
+      _searchResults = results;
+      _currentSearchIndex = results.isEmpty ? 0 : 0;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
@@ -52,22 +110,31 @@ class _CourseChatState extends State<CourseChat> {
   }
 
   void _scrollToMessage(ChatMessageModel message) {
-    final chatState = context.read<CourseChatState>();
-    final index = chatState.messages.indexWhere((m) => m.id == message.id);
-    if (index == -1) return;
+    final key = _messageKeys[message.id];
 
-    setState(() => _highlightedMessageId = message.id);
-    final itemHeight = 80.0;
-    final maxExtent = _scrollController.hasClients
-        ? _scrollController.position.maxScrollExtent
-        : 0.0;
-    _scrollController.animateTo(
-      (index * itemHeight).clamp(0.0, maxExtent),
-      duration: const Duration(milliseconds: 500),
-      curve: Curves.easeInOut,
-    );
+    if (key == null) return;
+
+    setState(() {
+      _highlightedMessageId = message.id;
+    });
+
+    final context = key.currentContext;
+
+    if (context != null) {
+      Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+        alignment: 0.3,
+      );
+    }
+
     Future.delayed(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _highlightedMessageId = null);
+      if (mounted) {
+        setState(() {
+          _highlightedMessageId = null;
+        });
+      }
     });
   }
 
@@ -81,19 +148,36 @@ class _CourseChatState extends State<CourseChat> {
         backgroundColor: Colors.white,
         elevation: 0.5,
         leading: const BackButton(color: Colors.black),
-        title: Text(
-          widget.title,
-          style: const TextStyle(
-            color: Colors.black,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: _isSearching
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                style: const TextStyle(color: Colors.black, fontSize: 16),
+                decoration: InputDecoration(
+                  hintText: 'Search messages...',
+                  hintStyle: TextStyle(color: Colors.grey.shade500),
+                  border: InputBorder.none,
+                ),
+              )
+            : Text(
+                widget.title,
+                style: const TextStyle(
+                  color: Colors.black,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.search, color: Colors.black),
-            onPressed: () {},
-          ),
+          if (!_isSearching)
+            IconButton(
+              icon: const Icon(Icons.search, color: Colors.black),
+              onPressed: _startSearch,
+            ),
+          if (_isSearching)
+            IconButton(
+              icon: const Icon(Icons.close, color: Colors.black),
+              onPressed: _stopSearch,
+            ),
           IconButton(
             icon: const Icon(Icons.push_pin, color: Colors.black),
             onPressed: () {
@@ -132,6 +216,8 @@ class _CourseChatState extends State<CourseChat> {
       ),
       body: Column(
         children: [
+          _buildSearchResultsInfo(),
+
           if (chatState.pinnedMessages.isNotEmpty)
             _buildPinnedMessagesBanner(chatState.pinnedMessages),
           if (chatState.isLoadingMessages)
@@ -146,10 +232,20 @@ class _CourseChatState extends State<CourseChat> {
                 itemCount: chatState.messages.length,
                 itemBuilder: (context, index) {
                   final message = chatState.messages[index];
+
                   final isHighlighted = _highlightedMessageId == message.id;
-                  return _buildMessageBubble(
-                    message,
-                    isHighlighted: isHighlighted,
+
+                  final key = _messageKeys.putIfAbsent(
+                    message.id,
+                    () => GlobalKey(),
+                  );
+
+                  return Container(
+                    key: key,
+                    child: _buildMessageBubble(
+                      message,
+                      isHighlighted: isHighlighted,
+                    ),
                   );
                 },
               ),
@@ -409,6 +505,75 @@ class _CourseChatState extends State<CourseChat> {
         );
       },
     );
+  }
+
+  Widget _buildSearchResultsInfo() {
+    if (!_isSearching) {
+      return const SizedBox.shrink();
+    }
+
+    if (_searchController.text.trim().isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    if (_searchResults.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        color: Colors.white,
+        child: const Text(
+          'No messages found',
+          style: TextStyle(color: Colors.grey, fontSize: 13),
+        ),
+      );
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      color: Colors.white,
+      child: Row(
+        children: [
+          Text(
+            '${_currentSearchIndex + 1}/${_searchResults.length}',
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
+          const Spacer(),
+
+          IconButton(
+            icon: const Icon(Icons.keyboard_arrow_up),
+            onPressed: _goToPreviousSearchResult,
+          ),
+
+          IconButton(
+            icon: const Icon(Icons.keyboard_arrow_down),
+            onPressed: _goToNextSearchResult,
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _goToNextSearchResult() {
+    if (_searchResults.isEmpty) return;
+
+    setState(() {
+      _currentSearchIndex = (_currentSearchIndex + 1) % _searchResults.length;
+    });
+
+    _scrollToMessage(_searchResults[_currentSearchIndex]);
+  }
+
+  void _goToPreviousSearchResult() {
+    if (_searchResults.isEmpty) return;
+
+    setState(() {
+      _currentSearchIndex =
+          (_currentSearchIndex - 1 + _searchResults.length) %
+          _searchResults.length;
+    });
+
+    _scrollToMessage(_searchResults[_currentSearchIndex]);
   }
 
   void _showComplaintDialog(BuildContext context) {

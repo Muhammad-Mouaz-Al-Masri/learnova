@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/screens/Home/home_screen.dart';
+import 'package:learnova/screens/start/Welcome_Screens.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
@@ -21,7 +22,7 @@ class _SplashScreen extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   bool start = false;
   bool up = false;
- // late AudioPlayer _audioPlayer; // ✅ just_audio AudioPlayer
+  // late AudioPlayer _audioPlayer; // ✅ just_audio AudioPlayer
 
   @override
   void initState() {
@@ -42,7 +43,7 @@ class _SplashScreen extends State<SplashScreen>
     });
 
     // تشغيل الصوت بعد 3 ثوانٍ
-/*    Future.delayed(Duration(seconds: 3), () {
+    /*    Future.delayed(Duration(seconds: 3), () {
       startAudio();
     });
 */
@@ -52,7 +53,7 @@ class _SplashScreen extends State<SplashScreen>
     });
   }
 
- /* void startAudio() async {
+  /* void startAudio() async {
     _audioPlayer = AudioPlayer();
     try {
       await _audioPlayer.setAsset('assets/audio/WelcomingAudio.wav');
@@ -69,7 +70,7 @@ class _SplashScreen extends State<SplashScreen>
     if (!mounted) return;
 
     if ((token != null && token.isNotEmpty) || isGuest) {
-      // مستخدم مسجل - تحميل بيانات المستخدم من التخزين
+      // مستخدم مسجل أو Guest
       if (token != null && token.isNotEmpty) {
         try {
           final authProvider = context.read<AuthProvider>();
@@ -78,6 +79,8 @@ class _SplashScreen extends State<SplashScreen>
           debugPrint('❌ Failed to load user from storage: $e');
         }
       }
+
+      if (!mounted) return;
 
       Navigator.pushReplacement(
         context,
@@ -89,21 +92,17 @@ class _SplashScreen extends State<SplashScreen>
         ),
       );
     } else {
+      // لا يوجد Token
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (_) => ChangeNotifierProvider(
-            create: (_) => LoginProvider(),
-            child: const LogInScreen(),
-          ),
-        ),
+        MaterialPageRoute(builder: (_) => const WelcomeScreens()),
       );
     }
   }
 
   @override
   void dispose() {
-  //  _audioPlayer.dispose(); // ✅ تنظيف just_audio
+    //  _audioPlayer.dispose(); // ✅ تنظيف just_audio
     super.dispose();
   }
 

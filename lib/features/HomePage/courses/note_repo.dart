@@ -42,7 +42,8 @@ class NoteRepo {
         'is_private': isPrivate ? 1 : 0,
       },
     );
-    return NoteModel.fromJson(response.data['data']);
+
+    return NoteModel.fromJson(response['data']);
   }
 
   // ✅ تعديل ملاحظة باستخدام note_id
@@ -89,6 +90,7 @@ class NoteRepo {
   }) async {
     try {
       debugPrint('📝 Copying note to private - lessonId: $lessonId');
+
       final response = await apiServices.post(
         'student/lessons/$lessonId/notes',
         null,
@@ -98,9 +100,11 @@ class NoteRepo {
           'is_private': 1,
         },
       );
+
       debugPrint('✅ Note copied to private successfully');
-      debugPrint('🔍 Response: ${response.data}');
-      return NoteModel.fromJson(response.data['data']);
+      debugPrint('🔍 Response: $response');
+
+      return NoteModel.fromJson(response['data']);
     } catch (e) {
       debugPrint('❌ Error copying note to private: $e');
       rethrow;

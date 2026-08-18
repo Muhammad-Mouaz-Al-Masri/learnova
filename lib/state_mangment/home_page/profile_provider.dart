@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:learnova/features/HomePage/profile/profile_repo.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد withMinimumLoading
 
 class ProfileProvider extends ChangeNotifier {
   final ProfileRepo _repo = ProfileRepo();
@@ -32,19 +33,24 @@ class ProfileProvider extends ChangeNotifier {
     loadProfile();
   }
 
+  // ✅ استخدام withMinimumLoading لضمان ظهور التحميل لمدة ثانيتين
   Future<void> loadProfile() async {
     isLoading = true;
     notifyListeners();
+
     try {
-      final data = await _repo.getProfile(userId);
-      userName = data['first_name'] ?? '';
-      fullName = data['full_name'] ?? '';
-      email = data['email'] ?? '';
-      phoneNumber = data['phone'] ?? '';
-      educationLevel = data['education_level'] ?? '';
-      dateOfBirth = data['date_of_birth'] ?? '';
-      avatarUrl = data['avatar_url'] ?? '';
-      balance = await _repo.getWalletBalance();
+      await withMinimumLoading(() async {
+        final data = await _repo.getProfile(userId);
+        userName = data['first_name'] ?? '';
+        fullName = data['full_name'] ?? '';
+        email = data['email'] ?? '';
+        phoneNumber = data['phone'] ?? '';
+        educationLevel = data['education_level'] ?? '';
+        dateOfBirth = data['date_of_birth'] ?? '';
+        avatarUrl = data['avatar_url'] ?? '';
+        balance = await _repo.getWalletBalance();
+      }());
+
       isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -59,7 +65,6 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ✅ اختيار الصورة (تعمل)
   Future<void> pickImage() async {
     final picker = ImagePicker();
     final XFile? image = await picker.pickImage(
@@ -88,29 +93,39 @@ class ProfileProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ✅ رفع الصورة مع معالجة أفضل للأخطاء
   Future<void> _uploadCroppedImage(Uint8List bytes) async {
     isUploadingImage = true;
-    errorMessage = null; // مسح الأخطاء السابقة
+    errorMessage = null;
     notifyListeners();
 
     try {
+      debugPrint('🖼️ Cropped image size: ${bytes.length} bytes');
+
+      if (bytes.length >= 8) {
+        debugPrint('🖼️ Header: ${bytes.take(8).toList()}');
+      }
+
       final tempDir = Directory.systemTemp;
+
       final file = File('${tempDir.path}/avatar_$userId.jpg');
-      await file.writeAsBytes(bytes);
+      await file.writeAsBytes(bytes, flush: true);
+
+      debugPrint('📁 File path: ${file.path}');
+      debugPrint('📁 File exists: ${await file.exists()}');
+      debugPrint('📁 File size: ${await file.length()}');
 
       final updatedData = await _repo.updateProfile(
         userId: userId,
         avatarFile: file,
       );
 
-      // تحديث الرابط وعرضه في السجلات
       final newUrl = updatedData['avatar_url'] ?? avatarUrl;
-      debugPrint('✅ New avatar URL: $newUrl');
+
+      debugPrint('🌐 Server avatar URL: $newUrl');
+
       avatarUrl = newUrl;
 
-      // إعادة تحميل البروفايل بالكامل للتأكد من المزامنة
-      await loadProfile();
+      notifyListeners();
     } catch (e) {
       errorMessage = 'Failed to upload image: ${e.toString()}';
       debugPrint('❌ Upload error: $e');
@@ -146,6 +161,23 @@ class ProfileProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error updating education: $e');
+    }
+  }
+
+  Future<int?> createSupportConversation() async {
+    try {
+      final data = await _repo.createSupportConversation();
+
+      final conversationId = data['id'];
+
+      if (conversationId == null) {
+        throw Exception('Conversation ID not returned');
+      }
+
+      return int.parse(conversationId.toString());
+    } catch (e) {
+      debugPrint('❌ Failed to create support conversation: $e');
+      return null;
     }
   }
 }

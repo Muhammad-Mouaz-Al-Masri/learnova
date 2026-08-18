@@ -1,14 +1,37 @@
 import 'package:flutter/material.dart';
-import 'dart:math'; // ✅ لخلط الكورسات عشوائياً
+import 'dart:math';
 import 'package:learnova/Models/Home_page/categorie.dart';
 import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/Models/courses/course_response.dart';
 import 'package:learnova/features/HomePage/categories/categories_repo.dart';
 import 'package:learnova/features/HomePage/courses/courses_repo.dart';
 import 'package:learnova/features/HomePage/courses/review_repo.dart';
+import 'package:learnova/widgets/loading_widget.dart';
+import 'package:shared_preferences/shared_preferences.dart'; // ✅ استيراد الدالة
 
 class HomeScreenState extends ChangeNotifier {
   final TextEditingController searchController = TextEditingController();
+
+  final GlobalKey _searchKey = GlobalKey();
+  final GlobalKey _filterKey = GlobalKey();
+  final GlobalKey _categoryKey = GlobalKey();
+  final GlobalKey _suggestedCoursesKey = GlobalKey();
+  final GlobalKey _topRatedKey = GlobalKey();
+  final GlobalKey _notificationKey = GlobalKey();
+  final GlobalKey _downloadKey = GlobalKey();
+  final GlobalKey _aiKey = GlobalKey();
+
+  static const String _homeTutorialShownKey = 'home_tutorial_shown';
+
+  static Future<void> setHomeTutorialShown() async {
+    final pref = await SharedPreferences.getInstance();
+    await pref.setBool(_homeTutorialShownKey, true);
+  }
+
+  static Future<bool> isHomeTutorialShown() async {
+    final pref = await SharedPreferences.getInstance();
+    return pref.getBool(_homeTutorialShownKey) ?? false;
+  }
 
   int selectedCategoryIndex = 0;
   int currentNavIndex = 0;
@@ -26,24 +49,19 @@ class HomeScreenState extends ChangeNotifier {
   bool _showCertificates = false;
   bool get showCertificates => _showCertificates;
 
-  // ✅ وضع الضيف
   bool isGuestMode = false;
 
-  // ✅ قائمة الكورسات العشوائية (للوضع الضيف)
   List<Course>? randomCourses;
 
-  // ✅ متغيرات الكورسات المقترحة
   List<Course>? suggestedCourses;
   bool fetchingSuggestedCourses = false;
 
-  // ✅ خرائط التقييمات للكورسات المقترحة
   final Map<int, double> _suggestedCourseRatings = {};
   final Map<int, int> _suggestedCourseReviewCounts = {};
 
   Map<int, double> get suggestedCourseRatings => _suggestedCourseRatings;
   Map<int, int> get suggestedCourseReviewCounts => _suggestedCourseReviewCounts;
 
-  // ✅ متغيرات الكورسات الأعلى تقييماً
   List<Course>? topRatedCourses;
   bool fetchingTopRatedCourses = false;
 
@@ -123,7 +141,7 @@ class HomeScreenState extends ChangeNotifier {
     }
   }
 
-  // ✅ جلب الكورسات المقترحة (للمستخدم المسجل)
+  // ✅ جلب الكورسات المقترحة
   Future<void> fetchSuggestedCourses() async {
     final repo = CoursesRepo();
     fetchingSuggestedCourses = true;
@@ -140,10 +158,8 @@ class HomeScreenState extends ChangeNotifier {
     }
   }
 
-  // ✅ جلب التقييمات للكورسات المقترحة
   Future<void> _fetchRatingsForSuggestedCourses() async {
     if (suggestedCourses == null || suggestedCourses!.isEmpty) return;
-
     final reviewRepo = ReviewRepo();
     for (var course in suggestedCourses!) {
       try {
@@ -195,7 +211,6 @@ class HomeScreenState extends ChangeNotifier {
 
   Future<void> _fetchRatingsForTopRatedCourses() async {
     if (topRatedCourses == null || topRatedCourses!.isEmpty) return;
-
     final reviewRepo = ReviewRepo();
     for (var course in topRatedCourses!) {
       try {
@@ -228,45 +243,38 @@ class HomeScreenState extends ChangeNotifier {
   int getTopRatedCourseReviewCount(int courseId) =>
       _topRatedCourseReviewCounts[courseId] ?? 0;
 
-  // ✅ إعداد وضع الضيف
   void setGuestMode(bool value) {
     isGuestMode = value;
   }
 
-  // ✅ تحميل البيانات حسب الوضع
+  // ✅ التحميل الرئيسي مع ضمان المدة الأدنى
   Future<void> initialLoad() async {
     if (_initialized) return;
 
-    if (isGuestMode) {
-      // تحميل بيانات الضيف
-      await fetchAllCategories();
-      await fetchAllCourses();
-      // خلط الكورسات عشوائياً للقائمة المقترحة
-      if (courses != null && courses!.isNotEmpty) {
-        final shuffled = [...courses!]..shuffle(Random());
-        // نأخذ أول 5 كورسات عشوائية للعرض الأفقي
-        randomCourses = shuffled.take(5).toList();
-        // نستبدل suggestedCourses بالعشوائية (لأن واجهة الضيف ستستخدم نفس القسم)
-        suggestedCourses = randomCourses;
-        // نملأ التقييمات (اختياري)
-        await _fetchRatingsForSuggestedCourses();
+    // نغلف كل عمليات التحميل بـ withMinimumLoading
+    await withMinimumLoading(() async {
+      if (isGuestMode) {
+        await fetchAllCategories();
+        await fetchAllCourses();
+        if (courses != null && courses!.isNotEmpty) {
+          final shuffled = [...courses!]..shuffle(Random());
+          randomCourses = shuffled.take(5).toList();
+          suggestedCourses = randomCourses;
+          await _fetchRatingsForSuggestedCourses();
+        }
+        await fetchTopRatedCourses();
+      } else {
+        await fetchAllCategories();
+        await _loadCoursesForCurrentCategory();
+        await fetchSuggestedCourses();
+        await fetchTopRatedCourses();
       }
-      await fetchTopRatedCourses();
-    } else {
-      // تحميل بيانات المستخدم المسجل
-      await fetchAllCategories();
-      await _loadCoursesForCurrentCategory();
-      await fetchSuggestedCourses();
-      await fetchTopRatedCourses();
-    }
+    }());
 
     _initialized = true;
     notifyListeners();
   }
 
-  // ... باقي الدوال (setNavIndex, backToHome, dispose)
-
-  // ---------- شريط التنقل السفلي ----------
   void setNavIndex(int index) {
     if (index == 2) {
       _showCertificates = true;

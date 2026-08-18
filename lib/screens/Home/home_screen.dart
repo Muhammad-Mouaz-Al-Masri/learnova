@@ -8,6 +8,7 @@ import 'package:learnova/screens/Home/profile_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
+import 'package:learnova/widgets/loading_widget.dart';
 import 'package:learnova/widgets/suggested_course_card.dart';
 import 'package:learnova/widgets/top_rated_course_card.dart';
 import 'package:learnova/screens/course/general_download_screen.dart';
@@ -25,6 +26,7 @@ import 'package:learnova/state_mangment/course/course_details_provider.dart';
 import 'package:learnova/state_mangment/home_page/filter_screen_provider.dart';
 import 'package:learnova/state_mangment/home_page/filter_results_provider.dart';
 import 'package:learnova/theme/theme.dart';
+import 'package:tutorial_coach_mark/tutorial_coach_mark.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -34,16 +36,180 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool? _isGuest; // true إذا لم يوجد توكن (ضيف)، false إذا يوجد توكن (مسجل)
+  bool? _isGuest;
   bool _syncDialogShown = false;
 
+  bool _tutorialChecked = false;
+
+  final GlobalKey _searchKey = GlobalKey();
+  final GlobalKey _filterKey = GlobalKey();
+  final GlobalKey _categoryKey = GlobalKey();
+  final GlobalKey _suggestedCoursesKey = GlobalKey();
+  final GlobalKey _topRatedKey = GlobalKey();
+  final GlobalKey _notificationKey = GlobalKey();
+  final GlobalKey _downloadKey = GlobalKey();
+  final GlobalKey _aiKey = GlobalKey();
   @override
   void initState() {
     super.initState();
     _loadGuestStatus();
   }
 
-  // ✅ التحقق من وجود توكن عبر PrefHelper
+  Future<void> _checkAndShowHomeTutorial() async {
+    if (_tutorialChecked) return;
+
+    _tutorialChecked = true;
+
+    final shown = await PrefHelper.isHomeTutorialShown();
+
+    if (shown || !mounted) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _showHomeTutorial();
+      }
+    });
+  }
+
+  void _showHomeTutorial() {
+    final targets = [
+      TargetFocus(
+        identify: 'search',
+        keyTarget: _searchKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: const Text(
+              'Search for courses here.',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+
+      TargetFocus(
+        identify: 'filter',
+        keyTarget: _filterKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: const Text(
+              'Use filters to find exactly the courses you need.',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+
+      TargetFocus(
+        identify: 'categories',
+        keyTarget: _categoryKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: const Text(
+              'Choose a category to explore its courses.',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+
+      TargetFocus(
+        identify: 'suggested',
+        keyTarget: _suggestedCoursesKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            child: const Text(
+              'Here you can find courses recommended for you.',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+
+      TargetFocus(
+        identify: 'topRated',
+        keyTarget: _topRatedKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            child: const Text(
+              'Discover the highest-rated courses here.',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+
+      TargetFocus(
+        identify: 'notifications',
+        keyTarget: _notificationKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: const Text(
+              'Check your notifications here.',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+
+      TargetFocus(
+        identify: 'downloads',
+        keyTarget: _downloadKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.bottom,
+            child: const Text(
+              'Access your downloaded courses here.',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+
+      TargetFocus(
+        identify: 'ai',
+        keyTarget: _aiKey,
+        contents: [
+          TargetContent(
+            align: ContentAlign.top,
+            child: const Text(
+              'Ask AI for help with your learning.',
+              style: TextStyle(color: Colors.white, fontSize: 17),
+            ),
+          ),
+        ],
+      ),
+    ];
+
+    final tutorial = TutorialCoachMark(
+      targets: targets,
+      colorShadow: Colors.black,
+      opacityShadow: 0.8,
+      textSkip: 'SKIP',
+      paddingFocus: 8,
+
+      onFinish: () {
+        PrefHelper.setHomeTutorialShown();
+      },
+
+      onSkip: () {
+        PrefHelper.setHomeTutorialShown();
+        return true;
+      },
+    );
+
+    tutorial.show(context: context);
+  }
+
   Future<void> _loadGuestStatus() async {
     final token = await PrefHelper.getToken();
     final isGuest = token == null || token.isEmpty || token == "null";
@@ -54,7 +220,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  // ✅ نافذة منبثقة بسيطة (بدون زر تحميل) تطلب تسجيل الدخول
   void _showGuestLoginDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -96,9 +261,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // انتظر تحميل حالة الضيف
     if (_isGuest == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: LoadingWidget());
     }
 
     final theme = Theme.of(context);
@@ -128,7 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return ChangeNotifierProvider(
       create: (_) => HomeScreenState()
-        ..setGuestMode(_isGuest!) // تمرير الحالة المستنبطة من التوكن
+        ..setGuestMode(_isGuest!)
         ..initialLoad(),
       child: Scaffold(
         backgroundColor: backgroundColor,
@@ -145,8 +309,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           actions: [
-            // زر التحميل
             IconButton(
+              key: _downloadKey,
+
               icon: const Icon(
                 Icons.download_for_offline_rounded,
                 color: AppTheme.primaryColor,
@@ -164,10 +329,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 }
               },
             ),
-            // زر الإشعارات
             Stack(
               children: [
                 IconButton(
+                  key: _notificationKey,
+
                   icon: Icon(
                     Icons.notifications_none_outlined,
                     color: textColor,
@@ -205,23 +371,19 @@ class _HomeScreenState extends State<HomeScreen> {
         body: Consumer<HomeScreenState>(
           builder: (context, state, child) {
             if (!state.initialized) {
-              return const Center(child: CircularProgressIndicator());
+              return const Scaffold(body: LoadingWidget());
             }
-
+            _checkAndShowHomeTutorial();
             return SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 16),
-
-                  // إظهار NameSection فقط إذا كان المستخدم مسجلاً (ليس ضيفاً)
                   if (!state.isGuestMode) ...[
                     const NameSection(),
                     const SizedBox(height: 20),
                   ],
-
-                  // ✅ شريط GUEST MODE يظهر فقط في وضع الضيف (لا يوجد توكن)
                   if (state.isGuestMode)
                     Container(
                       width: double.infinity,
@@ -253,23 +415,26 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-
-                  _buildSearchBar(
-                    state,
-                    cardColor,
-                    textColor,
-                    secondaryTextColor,
+                  KeyedSubtree(
+                    key: _searchKey,
+                    child: _buildSearchBar(
+                      state,
+                      cardColor,
+                      textColor,
+                      secondaryTextColor,
+                    ),
                   ),
                   const SizedBox(height: 24),
-
-                  _buildCategoryChips(
-                    state,
-                    cardColor,
-                    textColor,
-                    secondaryTextColor,
+                  KeyedSubtree(
+                    key: _categoryKey,
+                    child: _buildCategoryChips(
+                      state,
+                      cardColor,
+                      textColor,
+                      secondaryTextColor,
+                    ),
                   ),
                   const SizedBox(height: 24),
-
                   _buildSectionHeader(
                     state.isGuestMode
                         ? 'Explore Courses'
@@ -286,14 +451,17 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                   const SizedBox(height: 16),
-
-                  _buildSuggestedCoursesList(state),
+                  KeyedSubtree(
+                    key: _suggestedCoursesKey,
+                    child: _buildSuggestedCoursesList(state),
+                  ),
                   const SizedBox(height: 24),
-
                   _buildSectionHeader('Top Rated Courses', null, textColor),
                   const SizedBox(height: 16),
-
-                  _buildTopRatedCoursesList(state),
+                  KeyedSubtree(
+                    key: _topRatedKey,
+                    child: _buildTopRatedCoursesList(state),
+                  ),
                   const SizedBox(height: 40),
                 ],
               ),
@@ -301,8 +469,10 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
         floatingActionButton: _isGuest!
-            ? null // إخفاء زر AI في وضع الضيف
+            ? null
             : FloatingActionButton(
+                key: _aiKey,
+
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -331,19 +501,22 @@ class _HomeScreenState extends State<HomeScreen> {
             return BottomNavigationBar(
               currentIndex: state.currentNavIndex,
               onTap: (index) {
-                // تبويب Home (index 0) يبقى دون قيود
+                // إذا كان التبويب هو نفسه الحالي، لا نفعل شيئاً
+                if (index == state.currentNavIndex) return;
+
+                // التبويب Home (index 0) - نغير المؤشر فقط بدون تحميل
                 if (index == 0) {
                   state.setNavIndex(index);
                   return;
                 }
 
-                // باقي التبويبات تتطلب تسجيل الدخول إذا كان ضيفاً
+                // إذا كان الضيف، نظهر نافذة تسجيل الدخول
                 if (_isGuest!) {
                   _showGuestLoginDialog(context);
                   return;
                 }
 
-                // للمستخدم المسجل
+                // ✅ الانتقال مباشرة إلى الشاشة المطلوبة بدون عرض شاشة تحميل
                 if (index == 1) {
                   Navigator.push(
                     context,
@@ -398,7 +571,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ---------- نافذة المزامنة (بدون تغيير) ----------
+  // ---------- نافذة المزامنة ----------
   void _showSyncDialog(BuildContext context) {
     showDialog(
       context: context,
@@ -527,6 +700,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           child: IconButton(
+            key: _filterKey,
+
             icon: Icon(Icons.filter_list, color: AppTheme.primaryColor),
             onPressed: () async {
               final searchText = state.searchController.text.trim();

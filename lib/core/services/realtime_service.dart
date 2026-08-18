@@ -223,4 +223,5 @@ class RealtimeService {
     _socketId = null;
     _socketIdCompleter = null;
   }
+  
 }

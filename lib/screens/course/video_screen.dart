@@ -3,6 +3,7 @@ import 'package:learnova/screens/course/general_download_screen.dart';
 import 'package:learnova/state_mangment/course/video_screen_provider.dart';
 import 'package:learnova/state_mangment/course/download_manager_provider.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد LoadingWidget
 import 'package:provider/provider.dart';
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:learnova/Models/courses/note_model.dart';
@@ -164,20 +165,6 @@ class VideoScreen extends StatelessWidget {
                   );
                 },
               ),
-            IconButton(
-              icon: Icon(Icons.notifications_none, color: textColor),
-              onPressed: () {},
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: CircleAvatar(
-                backgroundColor: primaryColor,
-                child: const Text(
-                  'JD',
-                  style: TextStyle(color: Colors.white, fontSize: 14),
-                ),
-              ),
-            ),
           ],
         ),
         body: Consumer2<VideoScreenProvider, DownloadManagerProvider>(
@@ -189,9 +176,11 @@ class VideoScreen extends StatelessWidget {
               });
             }
 
+            // ✅ استبدال CircularProgressIndicator بـ LoadingWidget
             if (videoProvider.isLoading) {
-              return Center(
-                child: CircularProgressIndicator(color: primaryColor),
+              return const Scaffold(
+                backgroundColor: Colors.white,
+                body: LoadingWidget(),
               );
             }
 
@@ -387,13 +376,6 @@ class VideoScreen extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 6),
-                              /*Text(
-                                videoProvider.chapterTitle,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: secondaryTextColor,
-                                ),
-                              ),*/
                             ],
                           ),
                         ),
@@ -520,7 +502,7 @@ class VideoScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (videoProvider.isLoadingPrivateNotes)
-          Center(child: CircularProgressIndicator(color: primaryColor))
+          const Center(child: CircularProgressIndicator())
         else if (videoProvider.privateNotesError != null)
           Center(
             child: Text(
@@ -617,7 +599,7 @@ class VideoScreen extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (videoProvider.isLoadingNotes)
-          Center(child: CircularProgressIndicator(color: primaryColor))
+          const Center(child: CircularProgressIndicator())
         else if (videoProvider.notesError != null)
           Center(
             child: Text(
@@ -665,8 +647,7 @@ class VideoScreen extends StatelessWidget {
               );
             },
           ),
-
-        SizedBox(height: 24),
+        const SizedBox(height: 24),
       ],
     );
   }

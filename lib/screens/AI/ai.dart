@@ -65,12 +65,7 @@ class _AIState extends State<AI> {
               ),
             ],
           ),
-          actions: [
-            IconButton(
-              icon: Icon(Icons.notifications_none_outlined, color: textColor),
-              onPressed: () {},
-            ),
-          ],
+          actions: [],
         ),
         body: Column(
           children: [
@@ -82,7 +77,32 @@ class _AIState extends State<AI> {
                   }
 
                   if (state.error != null) {
-                    return Center(child: Text('Error: ${state.error}'));
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            color: Colors.red,
+                            size: 48,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'حدث خطأ: ${state.error}',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: textColor),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () {
+                              // إعادة تحميل المحادثة
+                              state.reload();
+                            },
+                            child: const Text('إعادة المحاولة'),
+                          ),
+                        ],
+                      ),
+                    );
                   }
 
                   if (state.messages.isEmpty) {
@@ -102,7 +122,10 @@ class _AIState extends State<AI> {
                     itemCount: state.messages.length,
                     itemBuilder: (context, index) {
                       final message = state.messages[index];
-                      final isMe = message.userId == state.currentUserId;
+                      // ✅ تحديد إذا كانت الرسالة من الذكاء الاصطناعي أم لا
+                      final isAi = message.isAiResponse ?? false;
+                      final isMe =
+                          !isAi; // المستخدم هو من ليس من الذكاء الاصطناعي
                       return _buildMessageBubble(
                         message: message,
                         isMe: isMe,
@@ -244,7 +267,9 @@ class _AIState extends State<AI> {
                   ),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: isMe ? primaryPurple : cardColor,
+                    color: isMe
+                        ? primaryPurple
+                        : const Color.fromARGB(255, 114, 33, 245),
                     borderRadius: BorderRadius.only(
                       topLeft: const Radius.circular(16),
                       topRight: const Radius.circular(16),
@@ -255,7 +280,7 @@ class _AIState extends State<AI> {
                   child: Text(
                     message.body,
                     style: TextStyle(
-                      color: isMe ? Colors.white : textColor,
+                      color: Colors.white,
                       fontSize: 15,
                       height: 1.4,
                     ),

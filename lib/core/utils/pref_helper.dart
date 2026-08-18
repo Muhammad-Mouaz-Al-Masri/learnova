@@ -134,4 +134,16 @@ class PrefHelper {
     final pref = await SharedPreferences.getInstance();
     return pref.getString(_baseUrlKey);
   }
+
+  static const String _homeTutorialShownKey = 'home_tutorial_shown';
+
+  static Future<void> setHomeTutorialShown() async {
+    final pref = await SharedPreferences.getInstance();
+    await pref.setBool(_homeTutorialShownKey, true);
+  }
+
+  static Future<bool> isHomeTutorialShown() async {
+    final pref = await SharedPreferences.getInstance();
+    return pref.getBool(_homeTutorialShownKey) ?? false;
+  }
 }

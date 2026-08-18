@@ -1,10 +1,10 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/Models/courses/section_model.dart';
 import 'package:learnova/features/HomePage/courses/courses_repo.dart';
-import 'package:learnova/features/HomePage/courses/review_repo.dart'; // أضف الاستيراد
+import 'package:learnova/features/HomePage/courses/review_repo.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // استيراد withMinimumLoading
 
 class CourseDetailsProvider extends ChangeNotifier {
   final int courseId;
@@ -23,18 +23,18 @@ class CourseDetailsProvider extends ChangeNotifier {
   Future<void> loadCourse() async {
     isLoading = true;
     notifyListeners();
-    try {
-      final courseRepo = CoursesRepo();
-      course = await courseRepo.getCourseById(courseId);
-      sections = course?.sections ?? [];
 
-      // جلب المراجعات لحساب التقييم
-      await _fetchReviews();
-      error = null;
+    try {
+      await withMinimumLoading(() async {
+        final courseRepo = CoursesRepo();
+        course = await courseRepo.getCourseById(courseId);
+        sections = course?.sections ?? [];
+        await _fetchReviews();
+        error = null;
+      }());
     } catch (e) {
       error = e.toString();
     } finally {
-      Timer.periodic(Duration(seconds: 10), (timer) {});
       isLoading = false;
       notifyListeners();
     }

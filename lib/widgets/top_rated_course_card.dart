@@ -18,11 +18,27 @@ class TopRatedCourseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final primaryColor = theme.primaryColor;
     final cardColor = theme.cardColor;
     final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
     final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
     final dividerColor = theme.dividerColor;
+
+    // ==========================================================
+    // حالة التسجيل
+    // ==========================================================
+
+    final bool isEnrolled = course.isEnrolled;
+
+    // ==========================================================
+    // هل يوجد خصم فعلي؟
+    // ==========================================================
+
+    final bool hasDiscount =
+        !isEnrolled &&
+        course.pricing.hasActiveDiscount &&
+        course.pricing.originalPrice > course.pricing.finalPrice;
 
     return GestureDetector(
       onTap: onTap,
@@ -47,7 +63,9 @@ class TopRatedCourseCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ✅ صورة الكورس مع شارة السعر
+            // ==================================================
+            // صورة الكورس
+            // ==================================================
             Stack(
               children: [
                 ClipRRect(
@@ -71,31 +89,66 @@ class TopRatedCourseCard extends StatelessWidget {
                         : Icon(Icons.image, size: 60, color: primaryColor),
                   ),
                 ),
-                // ✅ شارة "Enrolled" أو "Not Enrolled"
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: course.isEnrolled
-                          ? Colors.green.withOpacity(0.9)
-                          : primaryColor.withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      course.isEnrolled ? 'Enrolled' : 'Available',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
+
+                // ==================================================
+                // شارة الخصم
+                // ==================================================
+                if (hasDiscount)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.15),
+                            blurRadius: 5,
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        '-${course.pricing.discountPercentage.toStringAsFixed(0)}%',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
+
+                // ==================================================
+                // Enrolled
+                // ==================================================
+                if (isEnrolled)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.9),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        'Enrolled',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
 
@@ -104,7 +157,9 @@ class TopRatedCourseCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ✅ عنوان الكورس
+                  // ==================================================
+                  // العنوان
+                  // ==================================================
                   Text(
                     course.title,
                     maxLines: 2,
@@ -116,9 +171,12 @@ class TopRatedCourseCard extends StatelessWidget {
                       height: 1.3,
                     ),
                   ),
+
                   const SizedBox(height: 8),
 
-                  // ✅ وصف مختصر
+                  // ==================================================
+                  // الوصف
+                  // ==================================================
                   Text(
                     course.description,
                     maxLines: 2,
@@ -129,16 +187,21 @@ class TopRatedCourseCard extends StatelessWidget {
                       height: 1.4,
                     ),
                   ),
+
                   const SizedBox(height: 12),
 
-                  // ✅ فاصل
+                  // ==================================================
+                  // Divider
+                  // ==================================================
                   Divider(height: 1, color: dividerColor),
+
                   const SizedBox(height: 12),
 
-                  // ✅ صف المعلومات: المدرس + التقييم
+                  // ==================================================
+                  // المدرس
+                  // ==================================================
                   Row(
                     children: [
-                      // ✅ صورة المدرس
                       CircleAvatar(
                         radius: 16,
                         backgroundImage: course.teacher.avatarUrl.isNotEmpty
@@ -148,9 +211,9 @@ class TopRatedCourseCard extends StatelessWidget {
                             ? Icon(Icons.person, size: 16, color: primaryColor)
                             : null,
                       ),
+
                       const SizedBox(width: 8),
 
-                      // ✅ اسم المدرس
                       Expanded(
                         child: Text(
                           course.teacher.fullName,
@@ -165,12 +228,18 @@ class TopRatedCourseCard extends StatelessWidget {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 10),
 
-                  // ✅ صف التقييم + السعر
+                  // ==================================================
+                  // التقييم + السعر
+                  // ==================================================
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // ✅ التقييم
+                      // ==================================================
+                      // التقييم
+                      // ==================================================
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -187,7 +256,9 @@ class TopRatedCourseCard extends StatelessWidget {
                               size: 16,
                               color: Colors.amber,
                             ),
+
                             const SizedBox(width: 4),
+
                             Text(
                               rating > 0 ? rating.toStringAsFixed(1) : '0.0',
                               style: TextStyle(
@@ -196,7 +267,9 @@ class TopRatedCourseCard extends StatelessWidget {
                                 color: textColor,
                               ),
                             ),
+
                             const SizedBox(width: 4),
+
                             Text(
                               '($reviewCount)',
                               style: TextStyle(
@@ -210,15 +283,78 @@ class TopRatedCourseCard extends StatelessWidget {
 
                       const Spacer(),
 
-                      // ✅ السعر
-                      Text(
-                        '\$${course.price}',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: primaryColor,
-                        ),
-                      ),
+                      // ==================================================
+                      // السعر
+                      //
+                      // مهم جداً:
+                      // إذا كان مسجلاً لا نعرض السعر نهائياً
+                      // ==================================================
+                      if (!isEnrolled)
+                        if (hasDiscount)
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              // السعر القديم + نسبة الخصم
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    '\$${course.pricing.originalPrice.toStringAsFixed(2)}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: secondaryTextColor,
+                                      decoration: TextDecoration.lineThrough,
+                                      decorationColor: Colors.red,
+                                      decorationThickness: 1.5,
+                                    ),
+                                  ),
+
+                                  const SizedBox(width: 6),
+
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.red.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Text(
+                                      '-${course.pricing.discountPercentage.toStringAsFixed(0)}%',
+                                      style: const TextStyle(
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.red,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 2),
+
+                              // السعر بعد الخصم
+                              Text(
+                                '\$${course.pricing.finalPrice.toStringAsFixed(2)}',
+                                style: TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                  color: primaryColor,
+                                ),
+                              ),
+                            ],
+                          )
+                        else
+                          // السعر العادي
+                          Text(
+                            '\$${course.pricing.finalPrice.toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: primaryColor,
+                            ),
+                          ),
                     ],
                   ),
                 ],

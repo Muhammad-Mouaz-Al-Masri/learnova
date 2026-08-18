@@ -3,6 +3,7 @@ import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/screens/course/course_details.dart';
 import 'package:learnova/state_mangment/course/course_details_provider.dart';
 import 'package:learnova/state_mangment/home_page/my_courses_provider.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد LoadingWidget
 import 'package:provider/provider.dart';
 
 class MyCoursesScreen extends StatelessWidget {
@@ -41,10 +42,9 @@ class MyCoursesScreen extends StatelessWidget {
         ),
         body: Consumer<MyCoursesProvider>(
           builder: (context, provider, child) {
+            // ✅ استبدال CircularProgressIndicator بـ LoadingWidget
             if (provider.isLoading) {
-              return Center(
-                child: CircularProgressIndicator(color: primaryColor),
-              );
+              return const LoadingWidget(); // استخدام Lottie
             }
 
             if (provider.error != null) {
@@ -103,7 +103,6 @@ class MyCoursesScreen extends StatelessWidget {
               itemCount: provider.courses.length,
               itemBuilder: (context, index) {
                 final course = provider.courses[index];
-                // ✅ الحصول على التقييم من الـ Provider
                 final rating = provider.getCourseRating(course.id);
                 final reviewCount = provider.getCourseReviewCount(course.id);
 
@@ -115,8 +114,8 @@ class MyCoursesScreen extends StatelessWidget {
                   textColor,
                   secondaryTextColor,
                   dividerColor,
-                  rating, // ✅
-                  reviewCount, // ✅
+                  rating,
+                  reviewCount,
                 );
               },
             );
@@ -134,8 +133,8 @@ class MyCoursesScreen extends StatelessWidget {
     Color textColor,
     Color secondaryTextColor,
     Color dividerColor,
-    double rating, // ✅
-    int reviewCount, // ✅
+    double rating,
+    int reviewCount,
   ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -160,7 +159,6 @@ class MyCoursesScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // صورة الكورس
             ClipRRect(
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(16),
@@ -217,7 +215,6 @@ class MyCoursesScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      // ✅ عرض التقييم من الـ Provider
                       Icon(Icons.star, size: 16, color: Colors.amber),
                       const SizedBox(width: 4),
                       Text(

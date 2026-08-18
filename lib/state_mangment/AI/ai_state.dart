@@ -44,6 +44,12 @@ class AIState extends ChangeNotifier {
       // ✅ الاستماع للرسائل الجديدة عبر WebSocket
       _listenToAiMessages();
 
+      // ✅ الاشتراك في القناة (تأكد من الاتصال)
+      if (_conversationId != null) {
+        await Future.delayed(const Duration(seconds: 1));
+        RealtimeService.instance.subscribeToConversation(_conversationId!);
+      }
+
       _isLoading = false;
       notifyListeners();
     } catch (e) {
@@ -51,6 +57,11 @@ class AIState extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  // ✅ دالة لإعادة التحميل (لزر إعادة المحاولة)
+  Future<void> reload() async {
+    await _initialize();
   }
 
   Future<void> _loadMessages() async {
@@ -72,7 +83,7 @@ class AIState extends ChangeNotifier {
       if (_disposed) return;
 
       try {
-        final Map<String, dynamic> messageMap;
+        Map<String, dynamic> messageMap;
         if (data is String) {
           messageMap = json.decode(data);
         } else if (data is Map) {
@@ -93,8 +104,6 @@ class AIState extends ChangeNotifier {
         debugPrint('❌ parse incoming AI message error: $e');
       }
     };
-
-    RealtimeService.instance.subscribeToConversation(_conversationId!);
   }
 
   Future<void> sendMessage(String text) async {
@@ -117,6 +126,9 @@ class AIState extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('❌ send AI message error: $e');
+      // يمكن إضافة رسالة خطأ للمستخدم
+      _error = 'فشل إرسال الرسالة: ${e.toString()}';
+      notifyListeners();
     } finally {
       _isSending = false;
       notifyListeners();

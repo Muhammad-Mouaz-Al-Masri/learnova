@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:learnova/screens/Auth/log_in_screen.dart';
+import 'package:learnova/screens/chat/support_chat_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
+import 'package:learnova/state_mangment/course_chat_state.dart';
 import 'package:learnova/state_mangment/home_page/profile_provider.dart';
 import 'package:learnova/state_mangment/theme_provider.dart';
+import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد LoadingWidget
 import 'package:provider/provider.dart';
 import 'package:crop_your_image/crop_your_image.dart';
 
@@ -12,7 +15,6 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ استخراج ألوان الثيم الحالية
     final theme = Theme.of(context);
     final primaryColor = theme.primaryColor;
     final backgroundColor = theme.scaffoldBackgroundColor;
@@ -54,8 +56,9 @@ class ProfileScreen extends StatelessWidget {
               );
             }
 
+            // ✅ استبدال CircularProgressIndicator بـ LoadingWidget
             if (provider.isLoading) {
-              return const Center(child: CircularProgressIndicator());
+              return const LoadingWidget();
             }
             if (provider.errorMessage != null && provider.avatarUrl.isEmpty) {
               return Center(
@@ -169,12 +172,12 @@ class ProfileScreen extends StatelessWidget {
             },
             aspectRatio: 1 / 1,
             withCircleUi: true,
-            baseColor: backgroundColor, // ✅ استخدام خلفية الثيم
+            baseColor: backgroundColor,
             maskColor: Colors.black.withOpacity(0.6),
           ),
         ),
         Container(
-          color: cardColor, // ✅ بدل Colors.white
+          color: cardColor,
           padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -227,7 +230,7 @@ class ProfileScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: primaryColor.withOpacity(0.1), // ✅ خلفية دائرية شفافة
+                  color: primaryColor.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
                 child: CircleAvatar(
@@ -235,8 +238,12 @@ class ProfileScreen extends StatelessWidget {
                   child: ClipOval(
                     child: provider.isUploadingImage
                         ? Center(
-                            child: CircularProgressIndicator(
-                              color: primaryColor,
+                            child: SizedBox(
+                              width: 30,
+                              height: 30,
+                              child: CircularProgressIndicator(
+                                color: primaryColor,
+                              ),
                             ),
                           )
                         : provider.avatarUrl.isNotEmpty
@@ -283,14 +290,14 @@ class ProfileScreen extends StatelessWidget {
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,
-              color: textColor, // ✅
+              color: textColor,
             ),
           ),
           const SizedBox(height: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.1), // ✅ بدل F0EBF8
+              color: primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
@@ -329,11 +336,9 @@ class ProfileScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       decoration: BoxDecoration(
-        color: cardColor, // ✅
+        color: cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: primaryColor.withOpacity(0.1),
-        ), // ✅ بدل F0EBF8
+        border: Border.all(color: primaryColor.withOpacity(0.1)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -353,7 +358,7 @@ class ProfileScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: secondaryTextColor, // ✅
+                  color: secondaryTextColor,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -371,7 +376,7 @@ class ProfileScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.1), // ✅
+              color: primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(
@@ -397,9 +402,9 @@ class ProfileScreen extends StatelessWidget {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: cardColor, // ✅
+        color: cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: primaryColor.withOpacity(0.1)), // ✅
+        border: Border.all(color: primaryColor.withOpacity(0.1)),
       ),
       child: Column(
         children: [
@@ -417,12 +422,7 @@ class ProfileScreen extends StatelessWidget {
             textColor,
             secondaryTextColor,
           ),
-          Divider(
-            height: 1,
-            color: dividerColor, // ✅
-            indent: 16,
-            endIndent: 16,
-          ),
+          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildInfoRow(
             Icons.school_outlined,
             'Education Level',
@@ -458,7 +458,7 @@ class ProfileScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.1), // ✅
+              color: primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: primaryColor, size: 20),
@@ -470,10 +470,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: secondaryTextColor,
-                  ), // ✅
+                  style: TextStyle(fontSize: 11, color: secondaryTextColor),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -481,7 +478,7 @@ class ProfileScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: textColor, // ✅
+                    color: textColor,
                   ),
                 ),
               ],
@@ -492,7 +489,7 @@ class ProfileScreen extends StatelessWidget {
               Icons.edit_outlined,
               size: 18,
               color: secondaryTextColor,
-            ), // ✅
+            ),
             onPressed: onEdit,
           ),
         ],
@@ -511,9 +508,9 @@ class ProfileScreen extends StatelessWidget {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: cardColor, // ✅
+        color: cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: primaryColor.withOpacity(0.1)), // ✅
+        border: Border.all(color: primaryColor.withOpacity(0.1)),
       ),
       child: Column(
         children: [
@@ -525,12 +522,7 @@ class ProfileScreen extends StatelessWidget {
             textColor,
             secondaryTextColor,
           ),
-          Divider(
-            height: 1,
-            color: dividerColor, // ✅
-            indent: 16,
-            endIndent: 16,
-          ),
+          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildInfoRowReadOnly(
             Icons.person_outline,
             'Full Name',
@@ -539,12 +531,7 @@ class ProfileScreen extends StatelessWidget {
             textColor,
             secondaryTextColor,
           ),
-          Divider(
-            height: 1,
-            color: dividerColor, // ✅
-            indent: 16,
-            endIndent: 16,
-          ),
+          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildInfoRowReadOnly(
             Icons.cake_outlined,
             'Date of Birth',
@@ -573,7 +560,7 @@ class ProfileScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: primaryColor.withOpacity(0.1), // ✅
+              color: primaryColor.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: primaryColor, size: 20),
@@ -585,10 +572,7 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: secondaryTextColor,
-                  ), // ✅
+                  style: TextStyle(fontSize: 11, color: secondaryTextColor),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -596,7 +580,7 @@ class ProfileScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: textColor, // ✅
+                    color: textColor,
                   ),
                 ),
               ],
@@ -619,9 +603,9 @@ class ProfileScreen extends StatelessWidget {
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: cardColor, // ✅
+        color: cardColor,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: primaryColor.withOpacity(0.1)), // ✅
+        border: Border.all(color: primaryColor.withOpacity(0.1)),
       ),
       child: Column(
         children: [
@@ -632,7 +616,7 @@ class ProfileScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: primaryColor.withOpacity(0.1), // ✅
+                    color: primaryColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -648,7 +632,7 @@ class ProfileScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: textColor, // ✅
+                      color: textColor,
                     ),
                   ),
                 ),
@@ -660,40 +644,18 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
-          Divider(
-            height: 1,
-            color: dividerColor, // ✅
-            indent: 16,
-            endIndent: 16,
-          ),
+          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildSettingsRow(
-            Icons.file_download_outlined,
-            'My Downloads',
-            () {},
+            Icons.support_agent_outlined,
+            'Contact Support',
+            () => _openSupportChat(context),
             primaryColor,
             textColor,
             secondaryTextColor,
           ),
-          Divider(
-            height: 1,
-            color: dividerColor, // ✅
-            indent: 16,
-            endIndent: 16,
-          ),
-          _buildSettingsRow(
-            Icons.settings_outlined,
-            'Settings & Privacy',
-            () {},
-            primaryColor,
-            textColor,
-            secondaryTextColor,
-          ),
-          Divider(
-            height: 1,
-            color: dividerColor, // ✅
-            indent: 16,
-            endIndent: 16,
-          ),
+          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
+
+          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildSignOutRow(context, context.read<AuthProvider>()),
         ],
       ),
@@ -717,7 +679,7 @@ class ProfileScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: primaryColor.withOpacity(0.1), // ✅
+                color: primaryColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(icon, color: primaryColor, size: 20),
@@ -729,14 +691,14 @@ class ProfileScreen extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: textColor, // ✅
+                  color: textColor,
                 ),
               ),
             ),
             Icon(
               Icons.chevron_right_rounded,
               size: 20,
-              color: secondaryTextColor, // ✅
+              color: secondaryTextColor,
             ),
           ],
         ),
@@ -779,6 +741,52 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openSupportChat(BuildContext context) async {
+    final chatState = CourseChatState();
+
+    try {
+      final conversation = await chatState.createSupportConversation();
+
+      if (!context.mounted) {
+        return;
+      }
+
+      if (conversation == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Failed to connect with support')),
+        );
+
+        return;
+      }
+
+      final authProvider = context.read<AuthProvider>();
+      final user = authProvider.userModel;
+
+      if (user == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('User information is unavailable')),
+        );
+
+        return;
+      }
+
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => CourseChatState(),
+            child: SupportChatScreen(
+              conversationId: conversation.id,
+              currentUserId: user.id,
+            ),
+          ),
+        ),
+      );
+    } finally {
+      chatState.dispose();
+    }
+  }
+
   void _showEditDialog(
     BuildContext context,
     String title,
@@ -797,7 +805,7 @@ class ProfileScreen extends StatelessWidget {
         final cardColor = theme.cardColor;
 
         return AlertDialog(
-          backgroundColor: cardColor, // ✅ خلفية ديناميكية للدايلوج
+          backgroundColor: cardColor,
           title: Text('Edit $title', style: TextStyle(color: textColor)),
           content: TextField(
             controller: controller,
@@ -834,7 +842,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  // ✅ دالة معالجة تسجيل الخروج
+  // ✅ دالة معالجة تسجيل الخروج مع استخدام LoadingWidget
   Future<void> _handleLogout(
     BuildContext context,
     AuthProvider authProvider,
@@ -872,16 +880,20 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      // إظهار مؤشر تحميل
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => const Center(child: CircularProgressIndicator()),
+      // ✅ عرض شاشة تحميل كاملة باستخدام LoadingWidget
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            backgroundColor: Colors.white,
+            body: LoadingWidget(),
+          ),
+        ),
       );
 
       final success = await authProvider.logout();
 
-      // إغلاق مؤشر التحميل
+      // إغلاق شاشة التحميل
       if (context.mounted) {
         Navigator.pop(context);
       }
@@ -892,17 +904,6 @@ class ProfileScreen extends StatelessWidget {
             const SnackBar(content: Text('Logged out successfully')),
           );
         }
-
-        // ✅ الانتقال إلى شاشة تسجيل الدخول مع إضافة LoginProvider
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(
-            builder: (_) => ChangeNotifierProvider(
-              create: (_) => LoginProvider(), // ✅ إضافة LoginProvider
-              child: const LogInScreen(),
-            ),
-          ),
-          (route) => false, // إزالة جميع الشاشات السابقة
-        );
       }
     }
   }

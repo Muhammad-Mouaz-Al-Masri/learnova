@@ -16,6 +16,7 @@ class NameSection extends StatelessWidget {
     final authProvider = context.watch<AuthProvider>();
     final userModel = authProvider.userModel;
 
+    debugPrint('🖼️ Avatar URL: ${userModel?.avatarUrl}');
     // ✅ استخراج الاسم
     String displayName = 'Guest';
     if (userModel != null && userModel.fullName.isNotEmpty) {
@@ -44,18 +45,8 @@ class NameSection extends StatelessWidget {
             ],
           ),
         ),
+
         // ✅ صورة المستخدم
-        CircleAvatar(
-          radius: 24,
-          backgroundColor: primaryColor.withOpacity(0.1),
-          backgroundImage:
-              userModel?.avatarUrl != null && userModel!.avatarUrl!.isNotEmpty
-              ? NetworkImage(userModel.avatarUrl!)
-              : null,
-          child: userModel?.avatarUrl == null || userModel!.avatarUrl!.isEmpty
-              ? Icon(Icons.person, color: primaryColor)
-              : null,
-        ),
       ],
     );
   }
