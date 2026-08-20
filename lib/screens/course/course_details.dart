@@ -158,6 +158,44 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     );
   }
 
+  void _EnrollCourseDialog(BuildContext context, id) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Enroll Required'),
+        content: const Text(
+          'Please enroll the course to access this feature.',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => PurchaseScreen(courseId: id)),
+              ).then((result) {
+                if (result == true && context.mounted) {
+                  context.read<CourseDetailsProvider>().loadCourse();
+                }
+              });
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: primaryPurple,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('enroll'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildInteractionCards(
     Course course,
     Color textColor,
@@ -629,7 +667,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                     if (_isGuest!) {
                       _showGuestLoginDialog(context);
                       return;
+                    } else if (!course.isEnrolled) {
+                      showAboutDialog(context: context);
                     }
+
                     // للمستخدم المسجل
                     final authProvider = context.read<AuthProvider>();
                     final currentUserId = authProvider.userModel?.id ?? 0;

@@ -29,8 +29,17 @@ class PurchaseProvider extends ChangeNotifier {
   double get rating => 4.8;
   int get reviewsCount => 2450;
   double get originalPrice => double.tryParse(course?.price ?? '0') ?? 0;
-  double get totalPrice => originalPrice;
-  bool get canAfford => walletBalance >= originalPrice;
+
+  bool get hasDiscount => course?.pricing.hasActiveDiscount ?? false;
+
+  double get discountPercentage => course?.pricing.discountPercentage ?? 0;
+
+  double get finalPrice => course?.pricing.finalPrice ?? originalPrice;
+
+  double get totalPrice => finalPrice;
+
+  bool get canAfford => walletBalance >= finalPrice;
+
   bool get balanceFetched => !isFetchingBalance && !isLoading;
 
   PurchaseProvider({required this.courseId}) {
@@ -70,17 +79,20 @@ class PurchaseProvider extends ChangeNotifier {
 
   void validateEnteredPrice(String enteredText) {
     if (!canAfford) return;
+
     final enteredPrice = double.tryParse(enteredText);
+
     if (enteredPrice == null) {
       priceError = 'Please enter a valid number';
       isPriceValid = false;
-    } else if (enteredPrice != originalPrice) {
+    } else if (enteredPrice != finalPrice) {
       priceError = 'The entered price does not match the course price';
       isPriceValid = false;
     } else {
       priceError = null;
       isPriceValid = true;
     }
+
     notifyListeners();
   }
 

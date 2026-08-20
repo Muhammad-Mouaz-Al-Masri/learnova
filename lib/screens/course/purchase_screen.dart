@@ -194,14 +194,61 @@ class PurchaseScreen extends StatelessWidget {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      Text(
-                        '\$${provider.originalPrice.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
+
+                      if (provider.hasDiscount)
+                        Row(
+                          children: [
+                            Text(
+                              '\$${provider.originalPrice.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.grey,
+                                decoration: TextDecoration.lineThrough,
+                              ),
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Text(
+                              '\$${provider.finalPrice.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green,
+                              ),
+                            ),
+
+                            const SizedBox(width: 8),
+
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '-${provider.discountPercentage.toStringAsFixed(0)}%',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.green.shade700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Text(
+                          '\$${provider.originalPrice.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.black87,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 16),
@@ -223,7 +270,8 @@ class PurchaseScreen extends StatelessWidget {
                               provider.canAfford, // معطل إذا الرصيد غير كافٍ
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
-                            hintText: 'Enter price to confirm',
+                            hintText:
+                                'Enter \$${provider.finalPrice.toStringAsFixed(2)} to confirm',
                             hintStyle: const TextStyle(
                               fontSize: 13,
                               color: Colors.grey,

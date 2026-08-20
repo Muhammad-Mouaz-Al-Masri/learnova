@@ -21,8 +21,10 @@ class QuizScreenProvider extends ChangeNotifier {
   bool _isSubmitted = false;
   bool _isSubmitting = false;
 
-  /* final AudioPlayer _audioPlayer =
-      AudioPlayer(); // ✅ نفس الاسم لكن من just_audio*/
+  final List<Map<String, dynamic>> _userAnswers = [];
+
+  String? _aiFeedback;
+  bool _aiFeedbackLoading = false; // ✅ حالة تحميل التغذية الراجعة
 
   // Getters
   List<QuestionModel> get questions => _questions;
@@ -39,6 +41,8 @@ class QuizScreenProvider extends ChangeNotifier {
   bool get isSubmitting => _isSubmitting;
   bool get isLastQuestion => _currentIndex == _questions.length - 1;
   Duration get remainingTime => _remainingTime;
+  String? get aiFeedback => _aiFeedback;
+  bool get aiFeedbackLoading => _aiFeedbackLoading; // ✅
 
   QuizScreenProvider({
     required this.quizId,
@@ -67,8 +71,23 @@ class QuizScreenProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _recordCurrentAnswer() {
+    if (_selectedAnswerIndex == null) return;
+    final currentQuestion = _questions[_currentIndex];
+    final selectedAnswer = currentQuestion.answers[_selectedAnswerIndex!];
+
+    _userAnswers.removeWhere((a) => a['question_id'] == currentQuestion.id);
+
+    _userAnswers.add({
+      'question_id': currentQuestion.id,
+      'answer_id': selectedAnswer.id,
+    });
+  }
+
   void nextQuestion() {
     if (_selectedAnswerIndex == null || _isSubmitted) return;
+
+    _recordCurrentAnswer();
 
     final currentQuestion = _questions[_currentIndex];
     final selectedAnswer = currentQuestion.answers[_selectedAnswerIndex!];
@@ -91,32 +110,78 @@ class QuizScreenProvider extends ChangeNotifier {
     _isSubmitting = true;
     _timer?.cancel();
 
+    // سجل الإجابة الحالية إن وُجدت
+    if (_selectedAnswerIndex != null) {
+      _recordCurrentAnswer();
+    }
+
     _percentage = (_questions.isNotEmpty)
         ? (_score / _questions.length) * 100
         : 0.0;
 
     notifyListeners();
 
-    // ✅ تشغيل الصوت باستخدام just_audio
-    /* if (_percentage >= passingScore) {
-      await _audioPlayer.setAsset('assets/audio/correct-.mp3');
-      _audioPlayer.play();
-    } else {
-      await _audioPlayer.setAsset('assets/audio/wrong-answer.mp3');
-      _audioPlayer.play();
-    }*/
-
     try {
       final api = ApiServices();
-      await api.post('student/attempts', {
+      final result = await api.post('student/attempts', {
         'quiz_id': quizId,
         'score': _percentage.toStringAsFixed(2),
       });
+
+      int? attemptId;
+      if (result is Map && result['data'] is Map) {
+        attemptId = result['data']['id'];
+      } else if (result is Map && result['id'] != null) {
+        attemptId = result['id'];
+      } else if (result is Map && result['attempt_id'] != null) {
+        attemptId = result['attempt_id'];
+      }
+
+      if (attemptId != null) {
+        await _fetchAiFeedback(attemptId);
+      } else {
+        debugPrint('⚠️ لم نستطع استخراج attemptId من الرد');
+      }
     } catch (e) {
       debugPrint('❌ Failed to submit quiz result: $e');
     } finally {
       _isSubmitting = false;
       notifyListeners();
+    }
+  }
+
+  Future<void> _fetchAiFeedback(int attemptId) async {
+    _aiFeedbackLoading = true;
+    notifyListeners(); // ✅ أظهر مؤشر التحميل
+
+    try {
+      final api = ApiServices();
+      final futureFetch = api.post(
+        'student/attempts/$attemptId/ai-feedback?language=عربي',
+        {'answers': _userAnswers},
+      );
+
+      // ✅ انتظر على الأقل 2 ثانية
+      final results = await Future.wait([
+        futureFetch,
+        Future.delayed(const Duration(seconds: 2)),
+      ]);
+
+      final response = results[0];
+
+      if (response is Map && response['data'] is Map) {
+        _aiFeedback = response['data']['ai_feedback'];
+      } else {
+        _aiFeedback = response?['ai_feedback'];
+      }
+
+      debugPrint('💡 AI Feedback: $_aiFeedback');
+    } catch (e) {
+      debugPrint('❌ Failed to fetch AI feedback: $e');
+      _aiFeedback = null;
+    } finally {
+      _aiFeedbackLoading = false;
+      notifyListeners(); // ✅ أخف المؤشر
     }
   }
 
@@ -141,7 +206,6 @@ class QuizScreenProvider extends ChangeNotifier {
   @override
   void dispose() {
     _timer?.cancel();
-    // _audioPlayer.dispose();
     super.dispose();
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PrefHelper {
@@ -145,5 +146,35 @@ class PrefHelper {
   static Future<bool> isHomeTutorialShown() async {
     final pref = await SharedPreferences.getInstance();
     return pref.getBool(_homeTutorialShownKey) ?? false;
+  }
+
+  // ---- Last Watched Video ----
+  static const String _lastVideo1Key = 'last_video_1';
+  static const String _lastVideo2Key = 'last_video_2';
+
+  static Future<void> saveLastVideo1(String videoId) async {
+    final pref = await SharedPreferences.getInstance();
+    await pref.setString(_lastVideo1Key, videoId);
+    debugPrint('🟢 حفظ last_video_1 = $videoId');
+  }
+
+  static Future<String?> getLastVideo1() async {
+    final pref = await SharedPreferences.getInstance();
+    final value = pref.getString(_lastVideo1Key);
+    debugPrint('🟢 قراءة last_video_1 = $value');
+    return value;
+  }
+
+  static Future<void> saveLastVideo2(String videoId) async {
+    final pref = await SharedPreferences.getInstance();
+    await pref.setString(_lastVideo2Key, videoId);
+    debugPrint('🟢 حفظ last_video_2 = $videoId');
+  }
+
+  static Future<String?> getLastVideo2() async {
+    final pref = await SharedPreferences.getInstance();
+    final value = pref.getString(_lastVideo2Key);
+    debugPrint('🟢 قراءة last_video_2 = $value');
+    return value;
   }
 }

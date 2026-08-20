@@ -109,6 +109,10 @@ class VideoScreenProvider extends ChangeNotifier {
     _isLoading = true;
     _errorMessage = null;
     _completionSent = false;
+    await PrefHelper.saveLastVideo1('video_$lessonId');
+    await PrefHelper.saveLastVideo2('video_$lessonId');
+    debugPrint('🟣 تم حفظ آخر فيديو: video_$lessonId');
+
     notifyListeners();
 
     try {

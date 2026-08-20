@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:learnova/Models/Home_page/categorie.dart';
 import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/Models/courses/course_response.dart';
+import 'package:learnova/core/network/api_services.dart';
+import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/features/HomePage/categories/categories_repo.dart';
 import 'package:learnova/features/HomePage/courses/courses_repo.dart';
 import 'package:learnova/features/HomePage/courses/review_repo.dart';
@@ -20,7 +22,13 @@ class HomeScreenState extends ChangeNotifier {
   final GlobalKey _notificationKey = GlobalKey();
   final GlobalKey _downloadKey = GlobalKey();
   final GlobalKey _aiKey = GlobalKey();
-
+  // تفاعلية ذكية
+  String? _aiInsight;
+  bool isLoadingInsight = false;
+  // متغير اسم آخر درس
+  String? _lastWatchedLessonTitle;
+  String? get lastWatchedLessonTitle => _lastWatchedLessonTitle;
+  String? get aiInsight => _aiInsight;
   static const String _homeTutorialShownKey = 'home_tutorial_shown';
 
   static Future<void> setHomeTutorialShown() async {
@@ -70,6 +78,48 @@ class HomeScreenState extends ChangeNotifier {
 
   Map<int, double> get topRatedCourseRatings => _topRatedCourseRatings;
   Map<int, int> get topRatedCourseReviewCounts => _topRatedCourseReviewCounts;
+
+  /// حفظ آخر فيديو تمت مشاهدته وجلب المعلومة التفاعلية
+  Future<void> saveLastWatchedVideo(String videoId) async {
+    final video1 = await PrefHelper.getLastVideo1();
+    final video2 = await PrefHelper.getLastVideo2();
+
+    // نضع الفيديو الجديد في video1
+    await PrefHelper.saveLastVideo1(videoId);
+
+    // إذا كان video2 مختلفاً عن video1 أو فارغاً، نجلب المعلومة
+    if (video1 == null || video2 == null || video1 != video2) {
+      await fetchInsight();
+    }
+
+    // نجعل video2 = video1 بعد الطلب
+    await PrefHelper.saveLastVideo2(videoId);
+  }
+
+  /// جلب المعلومة التفاعلية من الباك إند
+  Future<void> fetchInsight() async {
+    isLoadingInsight = true;
+    notifyListeners();
+    try {
+      final api = ApiServices();
+      final result = await api.get('student/lesson/progress/continue/');
+
+      debugPrint('🔵 الرد الكامل من API: $result');
+
+      _aiInsight = result?['data']?['ai_insight'] as String?;
+      _lastWatchedLessonTitle = result?['data']?['lesson_title'] as String?;
+
+      debugPrint('📖 آخر درس: $_lastWatchedLessonTitle');
+      debugPrint('💡 الذكاء التفاعلي: $_aiInsight');
+    } catch (e) {
+      debugPrint('❌ خطأ في fetchInsight: $e');
+      _aiInsight = null;
+      _lastWatchedLessonTitle = null;
+    } finally {
+      isLoadingInsight = false;
+      notifyListeners();
+    }
+  }
 
   // ---------- الفئات ----------
   Future<void> fetchAllCategories() async {
@@ -250,6 +300,14 @@ class HomeScreenState extends ChangeNotifier {
   // ✅ التحميل الرئيسي مع ضمان المدة الأدنى
   Future<void> initialLoad() async {
     if (_initialized) return;
+    // ✅ قراءة الفيديوهات المحفوظة
+    final v1 = await PrefHelper.getLastVideo1();
+    final v2 = await PrefHelper.getLastVideo2();
+
+    debugPrint('🟡 last_video_1 = $v1');
+    debugPrint('🟡 last_video_2 = $v2');
+    debugPrint('🟠 الفيديو تغير، جلب insight...');
+    await fetchInsight();
 
     // نغلف كل عمليات التحميل بـ withMinimumLoading
     await withMinimumLoading(() async {

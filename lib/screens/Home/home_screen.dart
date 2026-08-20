@@ -415,6 +415,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
+                  if (state.aiInsight != null &&
+                      state.aiInsight!.isNotEmpty &&
+                      state.lastWatchedLessonTitle != null) ...[
+                    const SizedBox(height: 24),
+                    _buildInsightCard(
+                      state.lastWatchedLessonTitle!,
+                      state.aiInsight!,
+                    ),
+                  ],
                   KeyedSubtree(
                     key: _searchKey,
                     child: _buildSearchBar(
@@ -824,6 +833,53 @@ class _HomeScreenState extends State<HomeScreen> {
                 );
               },
             ),
+    );
+  }
+
+  Widget _buildInsightCard(String lessonTitle, String insight) {
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryColor.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.primaryColor.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.tips_and_updates,
+                color: AppTheme.primaryColor,
+                size: 28,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'After you have watched ($lessonTitle) did you know ?',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            insight,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: Colors.black87,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

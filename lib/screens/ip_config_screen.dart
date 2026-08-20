@@ -16,9 +16,11 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
   @override
   void initState() {
     super.initState();
-    _ipController = TextEditingController(
-      text: ApiConfig.baseUrl.replaceAll('/api/', '').replaceAll('http://', ''),
-    );
+    // نعرض الرابط الحالي بدون /api/ وبدون البروتوكول لتسهيل التعديل
+    String display = ApiConfig.baseUrl
+        .replaceFirst('/api/', '')
+        .replaceFirst(RegExp(r'^https?://'), '');
+    _ipController = TextEditingController(text: display);
   }
 
   @override
@@ -36,21 +38,31 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
   }
 
   Future<void> _saveAndContinue() async {
-    final newIp = _ipController.text.trim();
-    if (newIp.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Please enter a valid IP')));
+    var input = _ipController.text.trim();
+    if (input.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('الرجاء إدخال عنوان الخادم')),
+      );
       return;
     }
+
+    // إضافة البروتوكول إذا لم يكن موجوداً
+    if (!input.startsWith('http://') && !input.startsWith('https://')) {
+      input = 'https://$input';
+    }
+
+    // إزالة أي شرطة مائلة زائدة في النهاية
+    if (input.endsWith('/')) {
+      input = input.substring(0, input.length - 1);
+    }
+
+    final apiBaseUrl = '$input/api/';
+    final storageUrl = input;
 
     setState(() => _isSaving = true);
 
     try {
-      await ApiConfig.save(
-        apiBaseUrl: 'http://$newIp/api/',
-        storageUrl: 'http://$newIp',
-      );
+      await ApiConfig.save(apiBaseUrl: apiBaseUrl, storageUrl: storageUrl);
       if (mounted) {
         _goToSplash();
       }
@@ -58,7 +70,7 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error saving IP: $e')));
+        ).showSnackBar(SnackBar(content: Text('خطأ في الحفظ: $e')));
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -79,7 +91,7 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
                 const Icon(Icons.dns, size: 64, color: Color(0xFF6C28E7)),
                 const SizedBox(height: 16),
                 const Text(
-                  'Server Configuration',
+                  'إعدادات الخادم',
                   style: TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
@@ -88,7 +100,7 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Enter the server IP address',
+                  'أدخل عنوان الخادم (مع أو بدون https://)',
                   style: TextStyle(color: Colors.grey),
                 ),
                 const SizedBox(height: 24),
@@ -97,8 +109,8 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
                   keyboardType: TextInputType.url,
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.language),
-                    prefixText: 'http://',
-                    hintText: '192.168.1.102:8000',
+                    // تم إزالة prefixText
+                    hintText: 'swirl-prankish-disprove.ngrok-free.dev',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -116,7 +128,7 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text('Keep Current'),
+                        child: const Text('استخدم الحالي'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -139,7 +151,7 @@ class _IpConfigScreenState extends State<IpConfigScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text('Save & Continue'),
+                            : const Text('حفظ والمتابعة'),
                       ),
                     ),
                   ],

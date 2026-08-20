@@ -1,14 +1,13 @@
-// lib/core/config/api_config.dart
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ApiConfig {
   static const String _baseUrlKey = 'api_base_url';
   static const String _storageKey = 'api_storage_base_url';
 
-  // ✅ قيم افتراضية
-  static String baseUrl = 'http://192.168.1.102:8000/api/';
-  static String storageBaseUrl = 'http://192.168.1.102:8000';
+  // قيم افتراضية (يمكن تغييرها حسب الحاجة)
+  static String baseUrl = 'https://swirl-prankish-disprove.ngrok-free.dev/api/';
+  static String storageBaseUrl =
+      'https://swirl-prankish-disprove.ngrok-free.dev';
 
   /// تحميل الإعدادات من SharedPreferences
   static Future<void> load() async {
@@ -24,7 +23,7 @@ class ApiConfig {
     }
   }
 
-  /// حفظ إعدادات جديدة
+  /// حفظ إعدادات جديدة (يحفظ الرابط كما هو دون تعديل)
   static Future<void> save({
     required String apiBaseUrl,
     required String storageUrl,

@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
-import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/screens/Home/home_screen.dart';
 import 'package:learnova/screens/start/Welcome_Screens.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
-import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
@@ -13,56 +11,44 @@ class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<StatefulWidget> createState() {
-    return _SplashScreen();
-  }
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreen extends State<SplashScreen>
+class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
-  bool start = false;
-  bool up = false;
-  // late AudioPlayer _audioPlayer; // ✅ just_audio AudioPlayer
+  bool showLogo = false;
+  bool showText = false;
 
   @override
   void initState() {
     super.initState();
 
-    // حركة الشعار
-    Future.delayed(Duration(milliseconds: 100), () {
+    // ظهور وتكبير اللوغو
+    Future.delayed(const Duration(milliseconds: 200), () {
+      if (!mounted) return;
+
       setState(() {
-        start = true;
+        showLogo = true;
       });
     });
 
-    // حركة النص
-    Future.delayed(Duration(milliseconds: 500), () {
+    // ظهور النص بعد اللوغو
+    Future.delayed(const Duration(milliseconds: 1800), () {
+      if (!mounted) return;
+
       setState(() {
-        up = true;
+        showText = true;
       });
     });
 
-    // تشغيل الصوت بعد 3 ثوانٍ
-    /*    Future.delayed(Duration(seconds: 3), () {
-      startAudio();
-    });
-*/
-    // فحص التوكن/الضيف والانتقال بعد 4 ثوانٍ
-    Future.delayed(Duration(seconds: 4), () {
+    // الانتقال بعد انتهاء الأنيميشن
+    Future.delayed(const Duration(seconds: 4), () {
+      if (!mounted) return;
+
       _checkAuthAndNavigate();
     });
   }
 
-  /* void startAudio() async {
-    _audioPlayer = AudioPlayer();
-    try {
-      await _audioPlayer.setAsset('assets/audio/WelcomingAudio.wav');
-      _audioPlayer.play();
-    } catch (e) {
-      debugPrint('❌ Failed to play audio: $e');
-    }
-  }
-*/
   Future<void> _checkAuthAndNavigate() async {
     final token = await PrefHelper.getToken();
     final isGuest = await PrefHelper.isGuestMode();
@@ -70,7 +56,6 @@ class _SplashScreen extends State<SplashScreen>
     if (!mounted) return;
 
     if ((token != null && token.isNotEmpty) || isGuest) {
-      // مستخدم مسجل أو Guest
       if (token != null && token.isNotEmpty) {
         try {
           final authProvider = context.read<AuthProvider>();
@@ -92,7 +77,6 @@ class _SplashScreen extends State<SplashScreen>
         ),
       );
     } else {
-      // لا يوجد Token
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const WelcomeScreens()),
@@ -101,41 +85,62 @@ class _SplashScreen extends State<SplashScreen>
   }
 
   @override
-  void dispose() {
-    //  _audioPlayer.dispose(); // ✅ تنظيف just_audio
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(
-          child: ListView(
-            children: [
-              SizedBox(height: 150),
-              AnimatedContainer(
-                height: start == false ? 1 : 500,
-                width: start == false ? 1 : 400,
-                duration: Duration(seconds: 3),
-                child: Image.asset('assets/logo.png'),
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // =========================
+            // LOGO
+            // =========================
+            // =========================
+            // LOGO
+            // =========================
+            AnimatedScale(
+              scale: showLogo ? 1.0 : 0.15,
+              duration: const Duration(milliseconds: 1400),
+              curve: Curves.easeOutBack,
+              child: Image.asset(
+                'assets/logo.png',
+                width: 240,
+                height: 240,
+                fit: BoxFit.contain,
               ),
-            ],
-          ),
-        ),
-        AnimatedAlign(
-          alignment: up == false ? Alignment.bottomCenter : Alignment.center,
-          duration: Duration(seconds: 2),
-          child: Shimmer.fromColors(
-            baseColor: const Color.fromARGB(255, 125, 78, 243),
-            highlightColor: Colors.grey,
-            child: Text(
-              '                        Learn smarter,grow smarter',
-              style: TextStyle(fontSize: 15),
             ),
-          ),
+
+            const SizedBox(height: 5),
+
+            // =========================
+            // TEXT
+            // =========================
+            AnimatedOpacity(
+              opacity: showText ? 1.0 : 0.0,
+              duration: const Duration(milliseconds: 900),
+              child: AnimatedSlide(
+                offset: showText ? Offset.zero : const Offset(0, 0.3),
+                duration: const Duration(milliseconds: 900),
+                curve: Curves.easeOut,
+                child: Shimmer.fromColors(
+                  baseColor: const Color.fromARGB(255, 125, 78, 243),
+                  highlightColor: Colors.white,
+                  period: const Duration(milliseconds: 1800),
+                  child: const Text(
+                    'Learn smarter, grow smarter',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }

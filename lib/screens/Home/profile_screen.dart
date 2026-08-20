@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/screens/chat/support_chat_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
-import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/course_chat_state.dart';
 import 'package:learnova/state_mangment/home_page/profile_provider.dart';
 import 'package:learnova/state_mangment/theme_provider.dart';

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:learnova/state_mangment/course/quiz_screen_provider.dart';
+import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 
 class QuizScreen extends StatelessWidget {
@@ -338,25 +339,93 @@ class QuizScreen extends StatelessWidget {
     Color textColor,
   ) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.quiz_outlined, size: 64, color: primaryColor),
-          const SizedBox(height: 16),
-          Text(
-            'Quiz Completed!',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: textColor,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.quiz_outlined, size: 64, color: primaryColor),
+            const SizedBox(height: 16),
+            Text(
+              'Quiz Completed!',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: textColor,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Your Score: ${quizProvider.score}/${quizProvider.totalQuestions}',
-            style: TextStyle(fontSize: 18, color: textColor),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Text(
+              'Your Score: ${quizProvider.score}/${quizProvider.totalQuestions}',
+              style: TextStyle(fontSize: 18, color: textColor),
+            ),
+
+            // ✅ مؤشر تحميل AI Feedback
+            if (quizProvider.aiFeedbackLoading) ...[
+              const SizedBox(height: 24),
+              Column(
+                children: [
+                  SizedBox(
+                    width: 120,
+                    height: 120,
+                    child: Lottie.asset(
+                      'assets/animations/Ai-powered marketing tools abstract.json',
+                      repeat: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'جاري تحليل أخطائك...',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: primaryColor,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            // ✅ عرض النتيجة النهائية إذا لم يكن التحميل مفعلاً
+            if (!quizProvider.aiFeedbackLoading &&
+                quizProvider.aiFeedback != null &&
+                quizProvider.aiFeedback!.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: primaryColor.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: primaryColor.withOpacity(0.2)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(Icons.auto_awesome, color: primaryColor, size: 22),
+                        const SizedBox(width: 8),
+                        Text(
+                          'AI Feedback',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: textColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      quizProvider.aiFeedback!,
+                      style: const TextStyle(fontSize: 14, height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
