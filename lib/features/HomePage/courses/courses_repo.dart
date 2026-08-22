@@ -1,6 +1,7 @@
 // lib/features/HomePage/courses/courses_repo.dart
 
 import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
 import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/Models/courses/course_response.dart';
 import 'package:learnova/Models/courses/single_course.dart';
@@ -101,6 +102,20 @@ class CoursesRepo {
       return data.map((e) => Course.fromJson(e)).toList();
     } catch (e) {
       rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> getCertificateStatus(int courseId) async {
+    try {
+      final result = await apiServices.get(
+        'student/certificates/hasCertificate?course_id=$courseId',
+      );
+      // result هو Map<String, dynamic>
+      return result['data'] as Map<String, dynamic>? ??
+          {'has_certificate': false};
+    } catch (e) {
+      debugPrint('❌ getCertificateStatus error: $e');
+      return {'has_certificate': false};
     }
   }
 }

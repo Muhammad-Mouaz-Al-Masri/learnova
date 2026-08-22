@@ -234,7 +234,12 @@ class SignUpScreen extends StatelessWidget {
                 signUpState.goToOtp = false;
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => OtpScreen(login: false)),
+                  MaterialPageRoute(
+                    builder: (_) => OtpScreen(
+                      login: false,
+                      imageBytes: signUpState.croppedImageBytes,
+                    ),
+                  ),
                 );
               }
             },

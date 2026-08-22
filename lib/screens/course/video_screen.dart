@@ -1,9 +1,10 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:learnova/screens/course/general_download_screen.dart';
 import 'package:learnova/state_mangment/course/video_screen_provider.dart';
 import 'package:learnova/state_mangment/course/download_manager_provider.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
-import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد LoadingWidget
+import 'package:learnova/widgets/loading_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:better_player_plus/better_player_plus.dart';
 import 'package:learnova/Models/courses/note_model.dart';
@@ -39,12 +40,15 @@ class VideoScreen extends StatelessWidget {
     final dividerColor = theme.dividerColor;
 
     final downloadProvider = context.watch<DownloadManagerProvider>();
+
     final effectiveLocalPath =
         localPath ?? downloadProvider.getLocalPath(contentId);
 
     final isOnline = downloadProvider.isOnline;
 
-    // ❌ إذا كان أوفلاين ولا يوجد ملف محلي، نعرض رسالة عدم التوفر
+    // ------------------------------------------------------------
+    // OFFLINE MODE
+    // ------------------------------------------------------------
     if (!isOnline && effectiveLocalPath == null) {
       return Scaffold(
         backgroundColor: backgroundColor,
@@ -68,7 +72,7 @@ class VideoScreen extends StatelessWidget {
               Icon(Icons.cloud_off, size: 64, color: secondaryTextColor),
               const SizedBox(height: 16),
               Text(
-                'This video is not available offline',
+                'video_not_available_offline'.tr(),
                 style: TextStyle(
                   fontSize: 18,
                   color: textColor,
@@ -77,7 +81,7 @@ class VideoScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Please download it first while online',
+                'download_video_first'.tr(),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, color: secondaryTextColor),
               ),
@@ -100,6 +104,10 @@ class VideoScreen extends StatelessWidget {
       ),
       child: Scaffold(
         backgroundColor: backgroundColor,
+
+        // ============================================================
+        // APP BAR
+        // ============================================================
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -112,71 +120,26 @@ class VideoScreen extends StatelessWidget {
               fontSize: 22,
             ),
           ),
-          actions: [
-            // زر التحميل يظهر فقط عند الاتصال
-            if (isOnline)
-              Consumer<DownloadManagerProvider>(
-                builder: (context, downloadProvider, child) {
-                  final isDownloaded = downloadProvider.isDownloaded(contentId);
-                  final isDownloading = downloadProvider.isDownloading(
-                    contentId,
-                  );
-                  return IconButton(
-                    icon: Icon(
-                      isDownloaded
-                          ? Icons.check_circle
-                          : (isDownloading
-                                ? Icons.downloading
-                                : Icons.download),
-                      color: isDownloaded
-                          ? Colors.green
-                          : (isDownloading ? Colors.orange : primaryColor),
-                    ),
-                    onPressed: () async {
-                      if (isDownloading || isDownloaded) return;
-                      try {
-                        await downloadProvider.startDownload(
-                          contentId: contentId,
-                          title: lessonTitle,
-                          thumbnailUrl: '',
-                          durationSeconds: 0,
-                          courseId: courseId,
-                          courseTitle: courseTitle,
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('بدأ التحميل')),
-                          );
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const GeneralDownloadScreen(),
-                            ),
-                          );
-                        }
-                      } catch (e) {
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('فشل التحميل: $e')),
-                          );
-                        }
-                      }
-                    },
-                  );
-                },
-              ),
-          ],
+
+          actions: [],
         ),
+
+        // ============================================================
+        // BODY
+        // ============================================================
         body: Consumer2<VideoScreenProvider, DownloadManagerProvider>(
           builder: (context, videoProvider, downloadProvider, child) {
             final newLocalPath = downloadProvider.getLocalPath(contentId);
+
             if (newLocalPath != null && videoProvider.localPath == null) {
               WidgetsBinding.instance.addPostFrameCallback((_) {
                 videoProvider.setLocalPath(newLocalPath);
               });
             }
 
-            // ✅ استبدال CircularProgressIndicator بـ LoadingWidget
+            // --------------------------------------------------------
+            // LOADING
+            // --------------------------------------------------------
             if (videoProvider.isLoading) {
               return const Scaffold(
                 backgroundColor: Colors.white,
@@ -184,6 +147,9 @@ class VideoScreen extends StatelessWidget {
               );
             }
 
+            // --------------------------------------------------------
+            // ERROR
+            // --------------------------------------------------------
             if (videoProvider.errorMessage != null) {
               return Center(
                 child: Padding(
@@ -213,7 +179,9 @@ class VideoScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // مشغل الفيديو
+                  // ==================================================
+                  // VIDEO PLAYER
+                  // ==================================================
                   AspectRatio(
                     aspectRatio: 16 / 9,
                     child: videoProvider.playerController != null
@@ -223,7 +191,9 @@ class VideoScreen extends StatelessWidget {
                         : Container(color: Colors.black),
                   ),
 
-                  // زر التحميل مع مؤشر التقدم يظهر فقط عند الاتصال
+                  // ==================================================
+                  // DOWNLOAD BUTTON
+                  // ==================================================
                   if (isOnline)
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -235,17 +205,22 @@ class VideoScreen extends StatelessWidget {
                           final isDownloaded = downloadProvider.isDownloaded(
                             contentId,
                           );
+
                           final downloadingItem = downloadProvider.downloads
                               .where(
                                 (d) =>
                                     d.contentId == contentId && d.isDownloading,
                               )
                               .firstOrNull;
+
                           final isDownloading = downloadingItem != null;
 
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // --------------------------------------
+                              // DOWNLOAD BUTTON
+                              // --------------------------------------
                               SizedBox(
                                 width: double.infinity,
                                 height: 48,
@@ -257,13 +232,16 @@ class VideoScreen extends StatelessWidget {
                                               ? Icons.downloading
                                               : Icons.download),
                                   ),
+
                                   label: Text(
                                     isDownloaded
-                                        ? 'Downloaded'
+                                        ? 'downloaded'.tr()
                                         : (isDownloading
-                                              ? 'Downloading... ${(downloadingItem.progress * 100).toStringAsFixed(0)}%'
-                                              : 'Download for Offline'),
+                                              ? '${'downloading'.tr()} '
+                                                    '${(downloadingItem!.progress * 100).toStringAsFixed(0)}%'
+                                              : 'download_for_offline'.tr()),
                                   ),
+
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: isDownloaded
                                         ? Colors.green
@@ -275,61 +253,24 @@ class VideoScreen extends StatelessWidget {
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                   ),
+
                                   onPressed: (isDownloading || isDownloaded)
                                       ? null
                                       : () async {
-                                          if (downloadProvider.isDownloading(
-                                                contentId,
-                                              ) ||
-                                              downloadProvider.isDownloaded(
-                                                contentId,
-                                              )) {
-                                            return;
-                                          }
-                                          try {
-                                            await downloadProvider
-                                                .startDownload(
-                                                  contentId: contentId,
-                                                  title: lessonTitle,
-                                                  thumbnailUrl: '',
-                                                  durationSeconds: 0,
-                                                  courseId: courseId,
-                                                  courseTitle: courseTitle,
-                                                );
-                                            if (context.mounted) {
-                                              ScaffoldMessenger.of(
-                                                context,
-                                              ).showSnackBar(
-                                                const SnackBar(
-                                                  content: Text('بدأ التحميل'),
-                                                ),
-                                              );
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      const GeneralDownloadScreen(),
-                                                ),
-                                              );
-                                            }
-                                          } catch (e) {
-                                            if (context.mounted) {
-                                              ScaffoldMessenger.of(
-                                                context,
-                                              ).showSnackBar(
-                                                SnackBar(
-                                                  content: Text(
-                                                    'فشل التحميل: $e',
-                                                  ),
-                                                ),
-                                              );
-                                            }
-                                          }
+                                          await _showDownloadQualityDialog(
+                                            context,
+                                            downloadProvider,
+                                          );
                                         },
                                 ),
                               ),
+
+                              // --------------------------------------
+                              // PROGRESS
+                              // --------------------------------------
                               if (isDownloading) ...[
                                 const SizedBox(height: 8),
+
                                 LinearProgressIndicator(
                                   value: downloadingItem.progress,
                                   color: primaryColor,
@@ -338,7 +279,9 @@ class VideoScreen extends StatelessWidget {
                                   ),
                                   minHeight: 6,
                                 ),
+
                                 const SizedBox(height: 4),
+
                                 Text(
                                   downloadingItem.progressMessage ??
                                       '${(downloadingItem.progress * 100).toStringAsFixed(0)}%',
@@ -356,7 +299,9 @@ class VideoScreen extends StatelessWidget {
 
                   const SizedBox(height: 16),
 
-                  // عنوان الدرس
+                  // ==================================================
+                  // LESSON TITLE
+                  // ==================================================
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
@@ -385,7 +330,9 @@ class VideoScreen extends StatelessWidget {
 
                   const SizedBox(height: 20),
 
-                  // ✅ التبويبات والمحتوى يظهر فقط عند الاتصال
+                  // ==================================================
+                  // NOTES
+                  // ==================================================
                   if (isOnline) ...[
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -394,16 +341,17 @@ class VideoScreen extends StatelessWidget {
                           _buildTabButton(
                             context,
                             videoProvider,
-                            'My Notes',
+                            'my_notes'.tr(),
                             0,
                             primaryColor,
                             textColor,
                             secondaryTextColor,
                           ),
+
                           _buildTabButton(
                             context,
                             videoProvider,
-                            'Public comments',
+                            'public_notes'.tr(),
                             1,
                             primaryColor,
                             textColor,
@@ -412,10 +360,12 @@ class VideoScreen extends StatelessWidget {
                         ],
                       ),
                     ),
+
                     Divider(height: 1, thickness: 1, color: dividerColor),
+
                     const SizedBox(height: 20),
 
-                    if (videoProvider.selectedTabIndex == 0) ...[
+                    if (videoProvider.selectedTabIndex == 0)
                       _buildPrivateNotesSection(
                         context,
                         videoProvider,
@@ -423,8 +373,8 @@ class VideoScreen extends StatelessWidget {
                         cardColor,
                         textColor,
                         secondaryTextColor,
-                      ),
-                    ] else ...[
+                      )
+                    else
                       _buildPublicNotesSection(
                         context,
                         videoProvider,
@@ -433,15 +383,15 @@ class VideoScreen extends StatelessWidget {
                         textColor,
                         secondaryTextColor,
                       ),
-                    ],
                   ],
 
                   const SizedBox(height: 24),
+
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      isOnline == false ? '(offline mode)' : '',
-                      style: TextStyle(
+                      isOnline ? '' : '(offline mode)',
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                         color: Colors.deepPurple,
@@ -457,7 +407,166 @@ class VideoScreen extends StatelessWidget {
     );
   }
 
-  // ✅ دالة مساعدة لبناء قسم الملاحظات الخاصة
+  // ================================================================
+  // DOWNLOAD QUALITY DIALOG
+  // ================================================================
+
+  Future<void> _showDownloadQualityDialog(
+    BuildContext context,
+    DownloadManagerProvider downloadProvider,
+  ) async {
+    try {
+      // ------------------------------------------------------------
+      // جلب الجودات
+      // ------------------------------------------------------------
+      final qualities = await downloadProvider.getVideoQualities(contentId);
+
+      if (!context.mounted) return;
+
+      if (qualities.isEmpty) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('no_video_qualities'.tr())));
+
+        return;
+      }
+
+      // ------------------------------------------------------------
+      // اختيار الجودة
+      // ------------------------------------------------------------
+      final selectedQuality = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) {
+          final theme = Theme.of(dialogContext);
+
+          final primaryColor = theme.primaryColor;
+
+          final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+
+          final secondaryTextColor =
+              theme.textTheme.bodySmall?.color ?? Colors.grey;
+
+          final cardColor = theme.cardColor;
+
+          return AlertDialog(
+            backgroundColor: cardColor,
+
+            title: Text(
+              'choose_download_quality'.tr(),
+              style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
+            ),
+
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'one_quality_only'.tr(),
+                  style: TextStyle(color: secondaryTextColor, fontSize: 13),
+                ),
+
+                const SizedBox(height: 12),
+
+                ...qualities.map((quality) {
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: primaryColor.withOpacity(0.15)),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: ListTile(
+                      leading: Icon(Icons.high_quality, color: primaryColor),
+
+                      title: Text(
+                        quality.label,
+                        style: TextStyle(
+                          color: textColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+
+                      trailing: Icon(Icons.download, color: primaryColor),
+
+                      onTap: () {
+                        Navigator.of(dialogContext).pop(quality.label);
+                      },
+                    ),
+                  );
+                }),
+              ],
+            ),
+
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                },
+                child: Text(
+                  'cancel'.tr(),
+                  style: TextStyle(color: secondaryTextColor),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+
+      // ------------------------------------------------------------
+      // المستخدم ألغى
+      // ------------------------------------------------------------
+      if (selectedQuality == null) {
+        return;
+      }
+
+      // ------------------------------------------------------------
+      // بدء التحميل
+      // ------------------------------------------------------------
+      if (!context.mounted) return;
+
+      try {
+        await downloadProvider.startDownload(
+          contentId: contentId,
+          title: lessonTitle,
+          thumbnailUrl: '',
+          durationSeconds: 0,
+          courseId: courseId,
+          courseTitle: courseTitle,
+
+          // الجودة المختارة
+          quality: selectedQuality,
+        );
+
+        if (!context.mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('download_started'.tr(args: [selectedQuality])),
+          ),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const GeneralDownloadScreen()),
+        );
+      } catch (e) {
+        if (!context.mounted) return;
+
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('فشل التحميل: $e')));
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('فشل في جلب الجودات: $e')));
+    }
+  }
+
+  // ================================================================
+  // PRIVATE NOTES
+  // ================================================================
+
   Widget _buildPrivateNotesSection(
     BuildContext context,
     VideoScreenProvider videoProvider,
@@ -475,19 +584,20 @@ class VideoScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'My Private Notes',
+                'my_private_notes'.tr(),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: textColor,
                 ),
               ),
+
               ElevatedButton.icon(
                 onPressed: () =>
                     _showAddNoteDialog(context, videoProvider, true),
                 icon: const Icon(Icons.add, size: 16, color: Colors.white),
-                label: const Text(
-                  'Add Note',
+                label: Text(
+                  'add_note'.tr(),
                   style: TextStyle(color: Colors.white, fontSize: 13),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -500,7 +610,9 @@ class VideoScreen extends StatelessWidget {
             ],
           ),
         ),
+
         const SizedBox(height: 12),
+
         if (videoProvider.isLoadingPrivateNotes)
           const Center(child: CircularProgressIndicator())
         else if (videoProvider.privateNotesError != null)
@@ -513,7 +625,7 @@ class VideoScreen extends StatelessWidget {
         else if (videoProvider.privateNotes.isEmpty)
           Center(
             child: Text(
-              'لا توجد ملاحظات خاصة بعد',
+              'no_private_notes'.tr(),
               style: TextStyle(color: secondaryTextColor),
             ),
           )
@@ -524,6 +636,7 @@ class VideoScreen extends StatelessWidget {
             itemCount: videoProvider.privateNotes.length,
             itemBuilder: (context, index) {
               final note = videoProvider.privateNotes[index];
+
               return _buildNoteCard(
                 videoProvider.formatDuration(
                   Duration(seconds: note.videoTimestampSeconds),
@@ -554,7 +667,10 @@ class VideoScreen extends StatelessWidget {
     );
   }
 
-  // ✅ دالة مساعدة لبناء قسم الملاحظات العامة
+  // ================================================================
+  // PUBLIC NOTES
+  // ================================================================
+
   Widget _buildPublicNotesSection(
     BuildContext context,
     VideoScreenProvider videoProvider,
@@ -572,19 +688,20 @@ class VideoScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Public Notes',
+                'public_notes'.tr(),
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: textColor,
                 ),
               ),
+
               ElevatedButton.icon(
                 onPressed: () =>
                     _showAddNoteDialog(context, videoProvider, false),
                 icon: const Icon(Icons.add, size: 16, color: Colors.white),
-                label: const Text(
-                  'Add Note',
+                label: Text(
+                  'add_note'.tr(),
                   style: TextStyle(color: Colors.white, fontSize: 13),
                 ),
                 style: ElevatedButton.styleFrom(
@@ -597,7 +714,9 @@ class VideoScreen extends StatelessWidget {
             ],
           ),
         ),
+
         const SizedBox(height: 12),
+
         if (videoProvider.isLoadingNotes)
           const Center(child: CircularProgressIndicator())
         else if (videoProvider.notesError != null)
@@ -610,7 +729,7 @@ class VideoScreen extends StatelessWidget {
         else if (videoProvider.notes.isEmpty)
           Center(
             child: Text(
-              'لا توجد ملاحظات عامة بعد',
+              'no_public_notes'.tr(),
               style: TextStyle(color: secondaryTextColor),
             ),
           )
@@ -621,6 +740,7 @@ class VideoScreen extends StatelessWidget {
             itemCount: videoProvider.notes.length,
             itemBuilder: (context, index) {
               final note = videoProvider.notes[index];
+
               return _buildNoteCard(
                 videoProvider.formatDuration(
                   Duration(seconds: note.videoTimestampSeconds),
@@ -647,20 +767,15 @@ class VideoScreen extends StatelessWidget {
               );
             },
           ),
+
         const SizedBox(height: 24),
       ],
     );
   }
 
-  String _formatBytes(int? bytes) {
-    if (bytes == null) return '...';
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
-  }
+  // ================================================================
+  // TAB BUTTON
+  // ================================================================
 
   Widget _buildTabButton(
     BuildContext context,
@@ -671,7 +786,8 @@ class VideoScreen extends StatelessWidget {
     Color textColor,
     Color secondaryTextColor,
   ) {
-    bool isSelected = provider.selectedTabIndex == index;
+    final isSelected = provider.selectedTabIndex == index;
+
     return GestureDetector(
       onTap: () => provider.changeTab(index),
       child: Container(
@@ -691,6 +807,10 @@ class VideoScreen extends StatelessWidget {
       ),
     );
   }
+
+  // ================================================================
+  // NOTE CARD
+  // ================================================================
 
   Widget _buildNoteCard(
     String timestamp,
@@ -722,92 +842,105 @@ class VideoScreen extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 16,
-                      backgroundImage:
-                          studentAvatar != null && studentAvatar.isNotEmpty
-                          ? NetworkImage(studentAvatar)
-                          : null,
-                      child: studentAvatar == null || studentAvatar.isEmpty
-                          ? Icon(Icons.person, size: 16, color: primaryColor)
-                          : null,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      studentName,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: secondaryTextColor,
-                        fontWeight: FontWeight.w500,
+                Expanded(
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 16,
+                        backgroundImage:
+                            studentAvatar != null && studentAvatar.isNotEmpty
+                            ? NetworkImage(studentAvatar)
+                            : null,
+                        child: studentAvatar == null || studentAvatar.isEmpty
+                            ? Icon(Icons.person, size: 16, color: primaryColor)
+                            : null,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: onTimestampTap,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
+
+                      const SizedBox(width: 8),
+
+                      Flexible(
+                        child: Text(
+                          studentName,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: secondaryTextColor,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: primaryColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.play_circle_outline,
-                              size: 14,
-                              color: primaryColor,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              timestamp,
-                              style: TextStyle(
+                      ),
+
+                      const SizedBox(width: 8),
+
+                      GestureDetector(
+                        onTap: onTimestampTap,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: primaryColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.play_circle_outline,
+                                size: 14,
                                 color: primaryColor,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Text(
+                                timestamp,
+                                style: TextStyle(
+                                  color: primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    if (isOwner) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.check_circle,
-                              size: 12,
-                              color: Colors.green,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              'You',
-                              style: TextStyle(
+
+                      const SizedBox(width: 8),
+
+                      if (isOwner)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.check_circle,
+                                size: 12,
                                 color: Colors.green,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 11,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Text(
+                                'you'.tr(),
+                                style: const TextStyle(
+                                  color: Colors.green,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
+
                 IconButton(
                   icon: Icon(
                     Icons.more_vert,
@@ -818,12 +951,16 @@ class VideoScreen extends StatelessWidget {
                 ),
               ],
             ),
+
             const SizedBox(height: 8),
+
             Text(
               description,
               style: TextStyle(fontSize: 14, color: textColor, height: 1.4),
             ),
+
             const SizedBox(height: 4),
+
             Text(
               lessonTitle,
               style: TextStyle(fontSize: 12, color: secondaryTextColor),
@@ -834,15 +971,22 @@ class VideoScreen extends StatelessWidget {
     );
   }
 
+  // ================================================================
+  // ADD NOTE
+  // ================================================================
+
   void _showAddNoteDialog(
     BuildContext context,
     VideoScreenProvider videoProvider,
     bool isPrivate,
   ) {
     final noteController = TextEditingController();
+
     final timestampController = TextEditingController();
+
     final currentPosition =
         videoProvider.playerController?.videoPlayerController?.value.position;
+
     timestampController.text = currentPosition != null
         ? currentPosition.inSeconds.toString()
         : '';
@@ -851,18 +995,23 @@ class VideoScreen extends StatelessWidget {
       context: context,
       builder: (dialogContext) {
         final theme = Theme.of(dialogContext);
+
         final primaryColor = theme.primaryColor;
+
         final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+
         final secondaryTextColor =
             theme.textTheme.bodySmall?.color ?? Colors.grey;
+
         final cardColor = theme.cardColor;
 
         return AlertDialog(
           backgroundColor: cardColor,
+
           title: Text(
-            isPrivate ? 'Add Private Note' : 'Add Public Note',
-            style: TextStyle(color: textColor),
+            isPrivate ? 'add_private_note'.tr() : 'add_public_note'.tr(),
           ),
+
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -872,66 +1021,81 @@ class VideoScreen extends StatelessWidget {
                 maxLines: 3,
                 style: TextStyle(color: textColor),
                 decoration: InputDecoration(
-                  hintText: 'Enter your note...',
+                  hintText: 'enter_your_note'.tr(),
                   hintStyle: TextStyle(color: secondaryTextColor),
                   border: const OutlineInputBorder(),
                 ),
               ),
+
               const SizedBox(height: 12),
+
               TextField(
                 controller: timestampController,
                 keyboardType: TextInputType.number,
                 style: TextStyle(color: textColor),
                 decoration: InputDecoration(
-                  labelText: 'Video timestamp (seconds)',
+                  labelText: 'video_timestamp_seconds'.tr(),
                   labelStyle: TextStyle(color: secondaryTextColor),
-                  hintText: 'e.g. 120',
+                  hintText: 'timestamp_example'.tr(),
                   hintStyle: TextStyle(color: secondaryTextColor),
                   border: const OutlineInputBorder(),
                 ),
               ),
             ],
           ),
+
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: Text(
-                'Cancel',
+                'cancel'.tr(),
                 style: TextStyle(color: secondaryTextColor),
               ),
             ),
+
             ElevatedButton(
               onPressed: () async {
                 final noteText = noteController.text.trim();
+
                 if (noteText.isEmpty) {
                   return;
                 }
+
                 final timestamp =
                     int.tryParse(timestampController.text.trim()) ?? 0;
+
                 final success = isPrivate
                     ? await videoProvider.addPrivateNote(noteText, timestamp)
                     : await videoProvider.addPublicNote(noteText, timestamp);
+
                 if (dialogContext.mounted) {
                   Navigator.pop(dialogContext);
+
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(
                         success
-                            ? 'Note added successfully'
-                            : 'Failed to add note',
+                            ? 'note_added_successfully'.tr()
+                            : 'failed_to_add_note'.tr(),
                       ),
                     ),
                   );
                 }
               },
+
               style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
-              child: const Text('Save', style: TextStyle(color: Colors.white)),
+
+              child: Text('Save'.tr(), style: TextStyle(color: Colors.white)),
             ),
           ],
         );
       },
     );
   }
+
+  // ================================================================
+  // NOTE OPTIONS
+  // ================================================================
 
   void _showNoteOptions(
     BuildContext context,
@@ -940,13 +1104,20 @@ class VideoScreen extends StatelessWidget {
     required bool isPrivate,
   }) {
     final theme = Theme.of(context);
+
     final primaryColor = theme.primaryColor;
+
     final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+
     final cardColor = theme.cardColor;
 
     final isOwner = provider.isNoteOwner(note);
+
     debugPrint(
-      '🔍 Show options - isOwner: $isOwner, isPrivate: $isPrivate, noteId: ${note.noteId}',
+      '🔍 Show options - '
+      'isOwner: $isOwner, '
+      'isPrivate: $isPrivate, '
+      'noteId: ${note.noteId}',
     );
 
     showModalBottomSheet(
@@ -967,43 +1138,53 @@ class VideoScreen extends StatelessWidget {
                     color: primaryColor,
                   ),
                   title: Text(
-                    'Add to My Private Notes',
+                    'add_to_private_notes'.tr(),
                     style: TextStyle(color: textColor),
                   ),
                   onTap: () async {
                     Navigator.pop(sheetContext);
+
                     final success = await provider.copyNoteToPrivate(note);
+
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            success ? 'Added to private notes' : 'Failed',
+                            success ? 'Added to private notes'.tr() : 'Failed',
                           ),
                         ),
                       );
                     }
                   },
                 ),
+
               if (isOwner) ...[
                 ListTile(
                   leading: Icon(Icons.edit, color: primaryColor),
-                  title: Text('Edit Note', style: TextStyle(color: textColor)),
+                  title: Text(
+                    'edit_note'.tr(),
+                    style: TextStyle(color: textColor),
+                  ),
                   onTap: () {
                     Navigator.pop(sheetContext);
+
                     _showEditNoteDialog(context, provider, note, isPrivate);
                   },
                 ),
+
                 ListTile(
-                  leading: Icon(Icons.delete_outline, color: Colors.red),
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
                   title: Text(
-                    'Delete Note',
+                    'note_deleted'.tr(),
                     style: TextStyle(color: Colors.red),
                   ),
                   onTap: () async {
                     Navigator.pop(sheetContext);
+
                     final success = isPrivate
                         ? await provider.deletePrivateNote(note)
                         : await provider.deletePublicNote(note);
+
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -1023,6 +1204,10 @@ class VideoScreen extends StatelessWidget {
     );
   }
 
+  // ================================================================
+  // EDIT NOTE
+  // ================================================================
+
   void _showEditNoteDialog(
     BuildContext context,
     VideoScreenProvider provider,
@@ -1035,33 +1220,43 @@ class VideoScreen extends StatelessWidget {
       context: context,
       builder: (ctx) {
         final theme = Theme.of(ctx);
+
         final primaryColor = theme.primaryColor;
+
         final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+
         final cardColor = theme.cardColor;
 
         return AlertDialog(
           backgroundColor: cardColor,
-          title: Text('Edit Note', style: TextStyle(color: textColor)),
+
+          title: Text('edit_note'.tr(), style: TextStyle(color: textColor)),
+
           content: TextField(
             controller: noteController,
             maxLines: 3,
             style: TextStyle(color: textColor),
             decoration: const InputDecoration(border: OutlineInputBorder()),
           ),
+
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text('cancel'.tr()),
             ),
+
             ElevatedButton(
               onPressed: () async {
                 final newText = noteController.text.trim();
+
                 if (newText.isNotEmpty) {
                   final success = isPrivate
                       ? await provider.updatePrivateNote(note, newText)
                       : await provider.updatePublicNote(note, newText);
+
                   if (ctx.mounted) {
                     Navigator.pop(ctx);
+
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -1072,8 +1267,10 @@ class VideoScreen extends StatelessWidget {
                   }
                 }
               },
+
               style: ElevatedButton.styleFrom(backgroundColor: primaryColor),
-              child: const Text('Save', style: TextStyle(color: Colors.white)),
+
+              child: Text('save'.tr(), style: TextStyle(color: Colors.white)),
             ),
           ],
         );

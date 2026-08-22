@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/screens/Home/home_screen.dart';
@@ -8,9 +10,9 @@ import 'package:learnova/state_mangment/home_page/home_screen_state.dart';
 import 'package:provider/provider.dart';
 
 class OtpScreen extends StatelessWidget {
-  OtpScreen({super.key, required this.login});
+  OtpScreen({super.key, required this.login, this.imageBytes});
   bool login;
-
+  final Uint8List? imageBytes;
   @override
   Widget build(BuildContext context) {
     final primaryColor = const Color(0xFF9D4EDD);
@@ -152,6 +154,7 @@ class OtpScreen extends StatelessWidget {
                                   readAuth.userModel!,
                                   read.passwordController.text,
                                   read.confirmPasswordController.text,
+                                  imageBytes: imageBytes,
                                 );
                               } else {
                                 await state.verifyAndContinue(

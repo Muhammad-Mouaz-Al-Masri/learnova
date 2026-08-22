@@ -31,6 +31,7 @@ class HomeScreenState extends ChangeNotifier {
   String? get aiInsight => _aiInsight;
   static const String _homeTutorialShownKey = 'home_tutorial_shown';
 
+  bool role = false;
   static Future<void> setHomeTutorialShown() async {
     final pref = await SharedPreferences.getInstance();
     await pref.setBool(_homeTutorialShownKey, true);
@@ -300,6 +301,11 @@ class HomeScreenState extends ChangeNotifier {
   // ✅ التحميل الرئيسي مع ضمان المدة الأدنى
   Future<void> initialLoad() async {
     if (_initialized) return;
+
+    if (!isGuestMode) {
+      await changeCurrentRoleToStudent();
+    }
+
     // ✅ قراءة الفيديوهات المحفوظة
     final v1 = await PrefHelper.getLastVideo1();
     final v2 = await PrefHelper.getLastVideo2();
@@ -346,6 +352,33 @@ class HomeScreenState extends ChangeNotifier {
   void backToHome() {
     _showCertificates = false;
     notifyListeners();
+  }
+
+  /// تغيير الدور الحالي للمستخدم إلى Student
+  Future<void> changeCurrentRoleToStudent() async {
+    try {
+      final api = ApiServices();
+
+      final response = await api.post('change-current-role', {
+        'role': 'student',
+      });
+
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+      debugPrint('🟢 Change current role response: $response');
+    } catch (e) {
+      debugPrint('❌ Failed to change current role to student: $e');
+    }
   }
 
   @override

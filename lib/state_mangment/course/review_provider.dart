@@ -11,7 +11,7 @@ class ReviewAndRateProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
   String _selectedFilter = 'All';
-  String _selectedSort = 'Latest';
+  String _selectedSort = 'Highest Rating';
   double _averageRating = 0.0;
   int _totalReviews = 0;
   Map<int, double> _ratingDistribution = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0};
@@ -88,34 +88,34 @@ class ReviewAndRateProvider extends ChangeNotifier {
       case '5 Stars':
         filtered = filtered.where((r) => r.rating == 5).toList();
         break;
+
       case '4 Stars':
         filtered = filtered.where((r) => r.rating == 4).toList();
         break;
+
       case '3 Stars':
         filtered = filtered.where((r) => r.rating == 3).toList();
         break;
+
       case '2 Stars':
         filtered = filtered.where((r) => r.rating == 2).toList();
         break;
+
       case '1 Star':
         filtered = filtered.where((r) => r.rating == 1).toList();
         break;
     }
 
-    switch (_selectedSort) {
-      case 'Latest':
-        filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-        break;
-      case 'Oldest':
-        filtered.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-        break;
-      case 'Highest Rating':
-        filtered.sort((a, b) => b.rating.compareTo(a.rating));
-        break;
+    // الترتيب حسب التقييم فقط
+    if (_selectedSort == 'Highest Rating') {
+      filtered.sort((a, b) => b.rating.compareTo(a.rating));
+    } else if (_selectedSort == 'Lowest Rating') {
+      filtered.sort((a, b) => a.rating.compareTo(b.rating));
     }
 
     _filteredReviews = filtered;
-    notifyListeners(); // ✅ تأكيد تحديث الواجهة
+
+    notifyListeners();
   }
 
   Future<bool> submitReview(int rating, String? reviewText) async {

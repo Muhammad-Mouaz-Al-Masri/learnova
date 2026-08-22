@@ -1,5 +1,8 @@
+// lib/screens/chat/course_chat.dart
+
 import 'package:flutter/material.dart';
 import 'package:learnova/screens/chat/ChatMessageModel.dart';
+import 'package:learnova/screens/chat/announcements_screen.dart';
 import 'package:learnova/screens/chat/pinned_messages_screen.dart';
 import 'package:learnova/state_mangment/course_chat_state.dart';
 import 'package:provider/provider.dart';
@@ -17,7 +20,7 @@ class CourseChat extends StatefulWidget {
     required this.title,
     this.subjectId,
     this.subjectType = 'Course',
-    required this.currentUserId, // ✅
+    required this.currentUserId,
   });
 
   @override
@@ -37,6 +40,7 @@ class _CourseChatState extends State<CourseChat> {
   int _currentSearchIndex = 0;
 
   final Map<int, GlobalKey> _messageKeys = {};
+
   void _startSearch() {
     setState(() {
       _isSearching = true;
@@ -95,9 +99,14 @@ class _CourseChatState extends State<CourseChat> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _chatState = context.read<CourseChatState>();
-      _chatState!.setCurrentUserId(widget.currentUserId); // ✅
+      _chatState!.setCurrentUserId(widget.currentUserId);
       _chatState!.loadMessages(widget.conversationId);
       _chatState!.listenToMessages(widget.conversationId);
+
+      // ✅ تحميل الإعلانات إذا كان لدينا subjectId (courseId)
+      if (widget.subjectId != null) {
+        _chatState!.loadAnnouncements(widget.subjectId!);
+      }
     });
   }
 
@@ -178,14 +187,15 @@ class _CourseChatState extends State<CourseChat> {
               icon: const Icon(Icons.close, color: Colors.black),
               onPressed: _stopSearch,
             ),
+          // ✅ زر الإعلانات (بدلاً من push_pin)
           IconButton(
-            icon: const Icon(Icons.push_pin, color: Colors.black),
+            icon: const Icon(Icons.campaign, color: Colors.black),
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => PinnedMessagesScreen(
-                    pinnedMessages: chatState.pinnedMessages,
+                  builder: (_) => AnnouncementsScreen(
+                    announcements: chatState.announcements,
                   ),
                 ),
               );
@@ -217,7 +227,6 @@ class _CourseChatState extends State<CourseChat> {
       body: Column(
         children: [
           _buildSearchResultsInfo(),
-
           if (chatState.pinnedMessages.isNotEmpty)
             _buildPinnedMessagesBanner(chatState.pinnedMessages),
           if (chatState.isLoadingMessages)
@@ -232,9 +241,7 @@ class _CourseChatState extends State<CourseChat> {
                 itemCount: chatState.messages.length,
                 itemBuilder: (context, index) {
                   final message = chatState.messages[index];
-
                   final isHighlighted = _highlightedMessageId == message.id;
-
                   final key = _messageKeys.putIfAbsent(
                     message.id,
                     () => GlobalKey(),
@@ -289,7 +296,6 @@ class _CourseChatState extends State<CourseChat> {
     ChatMessageModel message, {
     bool isHighlighted = false,
   }) {
-    // ✅ استخدام معرف المستخدم الحالي من الـ State بدلاً من الثابت 2
     final currentUserId = context.read<CourseChatState>().currentUserId;
     final isMe = message.userId == currentUserId;
 
@@ -398,6 +404,26 @@ class _CourseChatState extends State<CourseChat> {
                           color: Colors.grey,
                         ),
                         onPressed: () => _showEditMessageDialog(message),
+                      ),
+                    // ✅ زر pin بجانب الرسائل المثبتة
+                    if (message.isPinned)
+                      IconButton(
+                        icon: const Icon(
+                          Icons.push_pin,
+                          size: 14,
+                          color: Colors.orange,
+                        ),
+                        onPressed: () {
+                          final chatState = context.read<CourseChatState>();
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PinnedMessagesScreen(
+                                pinnedMessages: chatState.pinnedMessages,
+                              ),
+                            ),
+                          );
+                        },
                       ),
                   ],
                 ),
@@ -539,12 +565,10 @@ class _CourseChatState extends State<CourseChat> {
             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
           const Spacer(),
-
           IconButton(
             icon: const Icon(Icons.keyboard_arrow_up),
             onPressed: _goToPreviousSearchResult,
           ),
-
           IconButton(
             icon: const Icon(Icons.keyboard_arrow_down),
             onPressed: _goToNextSearchResult,

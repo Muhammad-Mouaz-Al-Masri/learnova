@@ -3,6 +3,7 @@ import 'package:learnova/Models/courses/course.dart';
 import 'package:learnova/Models/courses/lesson_content.dart';
 import 'package:learnova/Models/courses/lesson_model.dart';
 import 'package:learnova/Models/courses/section_model.dart';
+import 'package:learnova/screens/chat/ChatRepo.dart';
 import 'package:learnova/screens/chat/chat_screen.dart';
 import 'package:learnova/screens/course/purchase_screen.dart';
 import 'package:learnova/screens/course/review_and_rate_screen.dart';
@@ -12,15 +13,18 @@ import 'package:learnova/screens/course/quiz_list_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:learnova/state_mangment/course/course_details_provider.dart';
 import 'package:learnova/state_mangment/course_chat_state.dart';
+import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/state_mangment/Auth/login_provider.dart';
-import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد LoadingWidget
+import 'package:learnova/widgets/loading_widget.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class CourseDetailsScreen extends StatefulWidget {
   final int courseId;
+
   const CourseDetailsScreen({super.key, required this.courseId});
 
   @override
@@ -28,7 +32,8 @@ class CourseDetailsScreen extends StatefulWidget {
 }
 
 class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
-  bool? _isGuest; // true إذا لا يوجد توكن (ضيف)
+  bool? _isGuest;
+
   static const Color primaryPurple = Color(0xFF6C28E7);
 
   @override
@@ -39,7 +44,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
 
   Future<void> _loadGuestStatus() async {
     final token = await PrefHelper.getToken();
+
     final isGuest = token == null || token.isEmpty || token == "null";
+
     if (mounted) {
       setState(() {
         _isGuest = isGuest;
@@ -77,9 +84,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
             ),
             child: Icon(icon, color: color, size: 23),
           ),
-
           const SizedBox(width: 10),
-
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -98,7 +103,6 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-
                 Text(
                   value,
                   maxLines: 1,
@@ -118,25 +122,22 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     );
   }
 
-  // ✅ نافذة منبثقة تطلب تسجيل الدخول (بدون زر تحميل)
   void _showGuestLoginDialog(BuildContext context) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Login Required'),
-        content: const Text(
-          'Please login to access this feature.',
-          textAlign: TextAlign.center,
-        ),
+        title: Text('login_required'.tr()),
+        content: Text('please_login'.tr(), textAlign: TextAlign.center),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text('cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
+
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -151,7 +152,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               backgroundColor: primaryPurple,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Login'),
+            child: Text('login'.tr()),
           ),
         ],
       ),
@@ -163,19 +164,17 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Enroll Required'),
-        content: const Text(
-          'Please enroll the course to access this feature.',
-          textAlign: TextAlign.center,
-        ),
+        title: Text('enroll_required'.tr()),
+        content: Text('please_enroll'.tr(), textAlign: TextAlign.center),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: Text('cancel'.tr()),
           ),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
+
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => PurchaseScreen(courseId: id)),
@@ -189,7 +188,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               backgroundColor: primaryPurple,
               foregroundColor: Colors.white,
             ),
-            child: const Text('enroll'),
+            child: Text('enroll'.tr()),
           ),
         ],
       ),
@@ -210,37 +209,32 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       crossAxisSpacing: 12,
       mainAxisSpacing: 12,
       childAspectRatio: 2.25,
-
-      // ⬅️ زدنا الارتفاع
       children: [
         _buildColoredStatCard(
           icon: Icons.star_rounded,
           value: course.rating.average.toStringAsFixed(1),
-          label: 'Rating',
+          label: 'rating'.tr(),
           color: Colors.amber,
           textColor: textColor,
         ),
-
         _buildColoredStatCard(
           icon: Icons.people_alt_rounded,
           value: '${course.enrolledStudentsCount}',
-          label: 'Students',
+          label: 'students'.tr(),
           color: primaryPurple,
           textColor: textColor,
         ),
-
         _buildColoredStatCard(
           icon: Icons.chat_bubble_outline_rounded,
           value: _formatInteractionValue(interaction.chatActivity),
-          label: 'Chat Activity',
+          label: 'chat_activity'.tr(),
           color: Colors.blue,
           textColor: textColor,
         ),
-
         _buildColoredStatCard(
           icon: Icons.speed_rounded,
           value: _formatInteractionValue(interaction.responseSpeed),
-          label: 'Response Speed',
+          label: 'response_speed'.tr(),
           color: Colors.orange,
           textColor: textColor,
         ),
@@ -248,83 +242,35 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     );
   }
 
-  Widget _buildInteractionItem({
-    required IconData icon,
-    required String title,
-    required String value,
-    required Color iconColor,
-    required Color textColor,
-    required Color secondaryTextColor,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: iconColor.withOpacity(0.06),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: iconColor.withOpacity(0.12)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: iconColor, size: 20),
-
-              const SizedBox(width: 7),
-
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(fontSize: 12, color: secondaryTextColor),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 8),
-
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: textColor,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   String _formatInteractionValue(String value) {
     if (value.isEmpty || value == 'null') {
-      return 'Not available';
+      return 'interaction_not_available'.tr();
     }
 
     switch (value.toLowerCase()) {
       case 'very_high':
-        return 'Very High';
+        return 'interaction_very_high'.tr();
 
       case 'high':
-        return 'High';
+        return 'interaction_high'.tr();
 
       case 'normal':
-        return 'Normal';
+        return 'interaction_normal'.tr();
 
       case 'medium':
-        return 'Medium';
+        return 'interaction_medium'.tr();
 
       case 'low':
-        return 'Low';
+        return 'interaction_low'.tr();
 
       case 'very_low':
-        return 'Very Low';
+        return 'interaction_very_low'.tr();
 
       case 'fast':
-        return 'Fast';
+        return 'interaction_fast'.tr();
 
       case 'slow':
-        return 'Slow';
+        return 'interaction_slow'.tr();
 
       default:
         return value
@@ -351,16 +297,14 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'LIFETIME ACCESS',
+            'lifetime_access'.tr(),
             style: TextStyle(
               color: secondaryTextColor,
               fontSize: 11,
               letterSpacing: 1,
             ),
           ),
-
           const SizedBox(height: 4),
-
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -372,9 +316,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   color: primaryPurple,
                 ),
               ),
-
               const SizedBox(width: 8),
-
               Text(
                 '\$${pricing.originalPrice.toStringAsFixed(2)}',
                 style: TextStyle(
@@ -386,9 +328,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 6),
-
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
@@ -396,7 +336,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              '${pricing.discountPercentage.toStringAsFixed(0)}% OFF',
+              'discount_percent_off'.tr(
+                args: [pricing.discountPercentage.toStringAsFixed(0)],
+              ),
               style: const TextStyle(
                 color: Colors.green,
                 fontSize: 12,
@@ -412,7 +354,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'LIFETIME ACCESS',
+          'lifetime_access'.tr(),
           style: TextStyle(
             color: secondaryTextColor,
             fontSize: 11,
@@ -443,7 +385,6 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
 
     final hasEndDate = course.endDate.isNotEmpty && course.endDate != 'null';
 
-    // إذا لم يكن هناك تاريخ بداية أو نهاية
     if (!hasStartDate && !hasEndDate) {
       return const SizedBox.shrink();
     }
@@ -472,11 +413,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   size: 21,
                 ),
               ),
-
               const SizedBox(width: 10),
-
               Text(
-                'Course Schedule',
+                'course_schedule'.tr(),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -485,30 +424,26 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 16),
-
           Row(
             children: [
               if (hasStartDate)
                 Expanded(
                   child: _buildDateItem(
                     Icons.play_circle_outline,
-                    'Starts',
+                    'starts'.tr(),
                     _formatDate(course.startDate),
                     Colors.green,
                     textColor,
                     secondaryTextColor,
                   ),
                 ),
-
               if (hasStartDate && hasEndDate) const SizedBox(width: 12),
-
               if (hasEndDate)
                 Expanded(
                   child: _buildDateItem(
                     Icons.event_available_outlined,
-                    'Ends',
+                    'ends'.tr(),
                     _formatDate(course.endDate),
                     Colors.orange,
                     textColor,
@@ -539,9 +474,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       child: Row(
         children: [
           Icon(icon, color: iconColor, size: 22),
-
           const SizedBox(width: 8),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -588,17 +521,18 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isGuest == null) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: LoadingWidget(),
-      );
+      return const Scaffold(body: LoadingWidget());
     }
 
     final theme = Theme.of(context);
+
     final backgroundColor = theme.scaffoldBackgroundColor;
     final cardColor = theme.cardColor;
+
     final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+
     final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+
     final appBarBackground =
         theme.appBarTheme.backgroundColor ?? backgroundColor;
 
@@ -606,13 +540,13 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
       create: (_) => CourseDetailsProvider(courseId: widget.courseId),
       child: Consumer<CourseDetailsProvider>(
         builder: (context, provider, child) {
-          // ✅ استبدال Lottie بـ LoadingWidget
           if (provider.isLoading) {
             return const Scaffold(
               backgroundColor: Colors.white,
               body: LoadingWidget(),
             );
           }
+
           if (provider.error != null) {
             return Scaffold(
               backgroundColor: backgroundColor,
@@ -624,13 +558,15 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               ),
             );
           }
+
           final course = provider.course;
+
           if (course == null) {
             return Scaffold(
               backgroundColor: backgroundColor,
               body: Center(
                 child: Text(
-                  'No course data',
+                  'no_course_data'.tr(),
                   style: TextStyle(color: textColor),
                 ),
               ),
@@ -650,49 +586,72 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                 onPressed: () => Navigator.pop(context),
               ),
               title: Text(
-                'Learnova',
+                'app_name'.tr(),
                 style:
                     theme.appBarTheme.titleTextStyle ??
-                    TextStyle(
+                    const TextStyle(
                       color: primaryPurple,
                       fontWeight: FontWeight.bold,
                       fontSize: 22,
                     ),
               ),
               actions: [
-                // زر الشات مع التحقق من الضيف
                 IconButton(
-                  icon: Icon(Icons.chat_bubble_outline, color: primaryPurple),
-                  onPressed: () {
+                  icon: const Icon(
+                    Icons.chat_bubble_outline,
+                    color: primaryPurple,
+                  ),
+                  onPressed: () async {
                     if (_isGuest!) {
                       _showGuestLoginDialog(context);
                       return;
                     } else if (!course.isEnrolled) {
-                      showAboutDialog(context: context);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('please_enroll_to_access_chat'.tr()),
+                        ),
+                      );
+                      return;
                     }
 
-                    // للمستخدم المسجل
-                    final authProvider = context.read<AuthProvider>();
-                    final currentUserId = authProvider.userModel?.id ?? 0;
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChangeNotifierProvider(
-                          create: (_) => CourseChatState(),
-                          child: CourseChat(
-                            conversationId: 1,
-                            title: 'Course Chat',
-                            subjectId: course.id,
-                            subjectType: 'Course',
-                            currentUserId: currentUserId,
+                    try {
+                      final chatRepo = ChatRepo();
+
+                      final conversationId = await chatRepo
+                          .getCourseChatConversationId(course.id);
+
+                      final authProvider = context.read<AuthProvider>();
+
+                      final currentUserId = authProvider.userModel?.id ?? 0;
+
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ChangeNotifierProvider(
+                            create: (_) => CourseChatState(),
+                            child: CourseChat(
+                              conversationId: conversationId,
+                              title: 'Course Chat',
+                              subjectId: course.id,
+                              subjectType: 'Course',
+                              currentUserId: currentUserId,
+                            ),
                           ),
                         ),
-                      ),
-                    );
+                      );
+                    } catch (e) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'failed_to_load_chat'.tr(args: [e.toString()]),
+                          ),
+                        ),
+                      );
+                    }
                   },
                 ),
                 IconButton(
-                  icon: Icon(Icons.star_border, color: primaryPurple),
+                  icon: const Icon(Icons.star_border, color: primaryPurple),
                   onPressed: () {
                     Navigator.push(
                       context,
@@ -712,7 +671,6 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // صورة الكورس
                   Stack(
                     children: [
                       Container(
@@ -762,9 +720,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 20),
 
-                  // العنوان
                   Text(
                     course.title,
                     style: TextStyle(
@@ -774,9 +732,21 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       height: 1.2,
                     ),
                   ),
+
                   const SizedBox(height: 12),
 
-                  // المدرس + Enrolled
+                  Text(
+                    '(${course.totalMinutes.toString()} ${'minutes'.tr()})',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: textColor,
+                      height: 1.2,
+                    ),
+                  ),
+
+                  const SizedBox(height: 12),
+
                   Row(
                     children: [
                       CircleAvatar(
@@ -809,7 +779,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       const Spacer(),
                     ],
                   ),
+
                   const SizedBox(height: 24),
+
                   _buildCourseScheduleCard(
                     course,
                     cardColor,
@@ -819,21 +791,21 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
 
                   const SizedBox(height: 20),
 
-                  // السعر + زر Enroll (مع التحقق من الضيف)
-                  // السعر + زر Enroll
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: course.isEnrolled
+                        ? MainAxisAlignment.start
+                        : MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: _buildPriceSection(
-                          course,
-                          textColor,
-                          secondaryTextColor,
+                      if (!course.isEnrolled)
+                        Expanded(
+                          child: _buildPriceSection(
+                            course,
+                            textColor,
+                            secondaryTextColor,
+                          ),
                         ),
-                      ),
 
-                      const SizedBox(width: 12),
+                      if (!course.isEnrolled) const SizedBox(width: 12),
 
                       ElevatedButton(
                         onPressed: course.isEnrolled
@@ -862,6 +834,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                           backgroundColor: course.isEnrolled
                               ? Colors.grey
                               : primaryPurple,
+                          disabledBackgroundColor: Colors.grey.shade500,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
                             vertical: 16,
@@ -871,7 +844,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                           ),
                         ),
                         child: Text(
-                          course.isEnrolled ? 'Enrolled' : 'Enroll Now',
+                          course.isEnrolled
+                              ? 'enrolled'.tr()
+                              : 'enroll_now'.tr(),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -881,24 +856,24 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 24),
 
-                  // Course Statistics & Experience
                   _buildInteractionCards(course, textColor, secondaryTextColor),
 
                   const SizedBox(height: 28),
 
-                  const SizedBox(height: 28),
-                  // نظرة عامة
                   Text(
-                    'Course Overview',
+                    'course_overview'.tr(),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: textColor,
                     ),
                   ),
+
                   const SizedBox(height: 8),
+
                   Text(
                     course.description,
                     style: TextStyle(
@@ -907,14 +882,28 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       fontSize: 14,
                     ),
                   ),
+
+                  Text(
+                    course.startDate,
+                    style: TextStyle(
+                      color: secondaryTextColor,
+                      height: 1.5,
+                      fontSize: 14,
+                    ),
+                  ),
+
+                  Text(
+                    course.endDate,
+                    style: TextStyle(color: secondaryTextColor, fontSize: 14),
+                  ),
+
                   const SizedBox(height: 28),
 
-                  // المنهج
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        'Curriculum',
+                        'curriculum'.tr(),
                         style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
@@ -923,7 +912,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${provider.sections.length} Sections',
+                        '${provider.sections.length} ${'sections'.tr()}',
                         style: const TextStyle(
                           color: primaryPurple,
                           fontWeight: FontWeight.w500,
@@ -931,13 +920,14 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       ),
                     ],
                   ),
+
                   const SizedBox(height: 16),
 
                   if (provider.sections.isEmpty)
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        'No sections available for this course yet.',
+                        'no_sections_available'.tr(),
                         style: TextStyle(color: secondaryTextColor),
                       ),
                     ),
@@ -949,6 +939,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                     separatorBuilder: (_, __) => const SizedBox(height: 12),
                     itemBuilder: (ctx, index) {
                       final section = provider.sections[index];
+
                       return _buildSectionTile(
                         ctx,
                         section,
@@ -960,40 +951,248 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       );
                     },
                   ),
+
                   const SizedBox(height: 28),
 
-                  // شهادة إتمام
+                  // =========================================================
+                  // PROFESSIONAL CERTIFICATION
+                  // =========================================================
                   Text(
-                    'Professional Certification',
+                    'professional_certification'.tr(),
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       color: textColor,
                     ),
                   ),
+
                   const SizedBox(height: 12),
-                  Container(
+
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 400),
                     width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: cardColor,
-                      borderRadius: BorderRadius.circular(20),
+                      color: provider.hasCertificate
+                          ? cardColor
+                          : primaryPurple.withOpacity(0.04),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: provider.hasCertificate
+                            ? Colors.green.withOpacity(0.18)
+                            : primaryPurple.withOpacity(0.20),
+                        width: provider.hasCertificate ? 1 : 1.5,
+                      ),
+                      boxShadow: provider.hasCertificate
+                          ? null
+                          : [
+                              BoxShadow(
+                                color: primaryPurple.withOpacity(0.06),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
                     ),
                     child: Column(
                       children: [
-                        Icon(
-                          Icons.workspace_premium,
-                          size: 48,
-                          color: primaryPurple.withOpacity(0.5),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Complete all lessons to unlock',
-                          style: TextStyle(
-                            color: secondaryTextColor,
-                            fontWeight: FontWeight.w500,
+                        if (provider.hasCertificate) ...[
+                          // =================================================
+                          // CERTIFICATE AVAILABLE
+                          // =================================================
+                          SizedBox(
+                            height: 130,
+                            width: 130,
+                            child: Lottie.asset(
+                              'assets/animations/c.json',
+                              repeat: true,
+                            ),
                           ),
-                        ),
+
+                          const SizedBox(height: 8),
+
+                          Text(
+                            'certificate_available'.tr(),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              color: Colors.green,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+
+                          const SizedBox(height: 6),
+
+                          Text(
+                            'go_to_certificates'.tr(),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: secondaryTextColor,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ] else ...[
+                          // =================================================
+                          // CERTIFICATE LOCKED
+                          // =================================================
+                          Container(
+                            width: 150,
+                            height: 105,
+                            decoration: BoxDecoration(
+                              color: cardColor,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: primaryPurple.withOpacity(0.18),
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.04),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                // Top certificate line
+                                Positioned(
+                                  top: 12,
+                                  left: 15,
+                                  right: 15,
+                                  child: Container(
+                                    height: 2,
+                                    decoration: BoxDecoration(
+                                      color: primaryPurple.withOpacity(0.12),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                ),
+
+                                // Bottom certificate line
+                                Positioned(
+                                  bottom: 12,
+                                  left: 15,
+                                  right: 15,
+                                  child: Container(
+                                    height: 2,
+                                    decoration: BoxDecoration(
+                                      color: primaryPurple.withOpacity(0.12),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                ),
+
+                                // Certificate content
+                                Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: primaryPurple.withOpacity(0.10),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.workspace_premium_rounded,
+                                        size: 34,
+                                        color: primaryPurple.withOpacity(0.65),
+                                      ),
+                                    ),
+
+                                    const SizedBox(height: 6),
+
+                                    Text(
+                                      'CERTIFICATE',
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        letterSpacing: 1.5,
+                                        fontWeight: FontWeight.bold,
+                                        color: primaryPurple.withOpacity(0.55),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+                                // Lock
+                                Positioned(
+                                  right: 8,
+                                  bottom: 8,
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: secondaryTextColor.withOpacity(
+                                        0.12,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.lock_rounded,
+                                      size: 15,
+                                      color: secondaryTextColor,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          Text(
+                            'complete_lessons_to_unlock'.tr(),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: textColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                          ),
+
+                          const SizedBox(height: 6),
+
+                          Text(
+                            'complete_course_to_get_certificate'.tr(),
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: secondaryTextColor,
+                              fontSize: 12.5,
+                              height: 1.4,
+                            ),
+                          ),
+
+                          const SizedBox(height: 14),
+
+                          // Locked status
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color: primaryPurple.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.lock_outline_rounded,
+                                  size: 15,
+                                  color: primaryPurple.withOpacity(0.7),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'certificate_locked'.tr(),
+                                  style: TextStyle(
+                                    color: primaryPurple.withOpacity(0.8),
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -1006,7 +1205,8 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     );
   }
 
-  // ---------- دوال مساعدة (بدون تغيير) ----------
+  // ---------- Helper Widgets ----------
+
   Widget _buildStatCard(
     IconData icon,
     String title,
@@ -1061,7 +1261,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
         tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         childrenPadding: const EdgeInsets.only(bottom: 8),
         title: Text(
-          'Section ${section.order}: ${section.title}',
+          '${'section'.tr()} ${section.order}: ${section.title}',
           style: TextStyle(
             fontWeight: FontWeight.bold,
             fontSize: 16,
@@ -1069,7 +1269,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
           ),
         ),
         subtitle: Text(
-          '${section.lessons.length} Lessons',
+          '${section.lessons.length} ${'lessons'.tr()}',
           style: TextStyle(color: secondaryTextColor, fontSize: 13),
         ),
         leading: Container(
@@ -1091,6 +1291,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               courseTitle,
             ),
           ),
+
           ListTile(
             contentPadding: const EdgeInsets.only(left: 56, right: 16),
             leading: Container(
@@ -1106,7 +1307,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               ),
             ),
             title: Text(
-              'Quizzes',
+              'quizzes'.tr(),
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -1114,7 +1315,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
               ),
             ),
             subtitle: Text(
-              'Test your knowledge',
+              'test_your_knowledge'.tr(),
               style: TextStyle(fontSize: 12, color: secondaryTextColor),
             ),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
@@ -1178,6 +1379,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                       color: secondaryTextColor,
                     ),
                   ),
+
                 Expanded(
                   child: Text(
                     lesson.title,
@@ -1193,14 +1395,10 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                     ),
                   ),
                 ),
-                if (lesson.watchedSeconds > 0 && !lesson.isCompleted)
-                  Text(
-                    '${lesson.watchedSeconds}s watched',
-                    style: TextStyle(fontSize: 10, color: secondaryTextColor),
-                  ),
               ],
             ),
           ),
+
           ...lesson.lessonContents.map((content) {
             return _buildContentItem(
               context,
@@ -1228,38 +1426,55 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
   ) {
     IconData icon;
     Color iconColor;
-    String typeLabel;
+    String typeKey;
 
     switch (content.type) {
       case 'video':
         icon = lesson.isCompleted
             ? Icons.check_circle
             : Icons.play_circle_outline;
+
         iconColor = lesson.isCompleted ? Colors.green : primaryPurple;
-        typeLabel = lesson.isCompleted ? 'Video • Completed' : 'Video';
+
+        typeKey = 'video';
         break;
+
       case 'pdf':
         icon = lesson.isCompleted
             ? Icons.check_circle
             : Icons.picture_as_pdf_outlined;
+
         iconColor = lesson.isCompleted ? Colors.green : Colors.red;
-        typeLabel = lesson.isCompleted ? 'PDF • Completed' : 'PDF';
+
+        typeKey = 'pdf';
         break;
+
       case 'text_article':
       case 'text':
       case 'txt':
         icon = lesson.isCompleted ? Icons.check_circle : Icons.article_outlined;
+
         iconColor = lesson.isCompleted ? Colors.green : Colors.blue;
-        typeLabel = lesson.isCompleted ? 'Article • Completed' : 'Article';
+
+        typeKey = 'article';
         break;
+
       default:
         icon = lesson.isCompleted
             ? Icons.check_circle
             : Icons.insert_drive_file;
+
         iconColor = lesson.isCompleted ? Colors.green : Colors.grey;
-        typeLabel = lesson.isCompleted
-            ? '${content.type} • Completed'
-            : content.type;
+
+        typeKey = 'unknown';
+    }
+
+    String typeLabel;
+
+    if (lesson.isCompleted) {
+      typeLabel = '${typeKey.tr()} • ${'completed'.tr()}';
+    } else {
+      typeLabel = typeKey.tr();
     }
 
     return Padding(
@@ -1298,7 +1513,9 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                 ),
                 child: Icon(icon, color: iconColor, size: 20),
               ),
+
               const SizedBox(width: 10),
+
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1313,6 +1530,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                             : textColor,
                       ),
                     ),
+
                     if (content.title.isNotEmpty &&
                         content.title != lesson.title)
                       Text(
@@ -1327,10 +1545,11 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
                   ],
                 ),
               ),
+
               if (!isEnrolled)
                 Icon(Icons.lock, color: secondaryTextColor, size: 16)
               else if (lesson.isCompleted)
-                Icon(Icons.check_circle, color: Colors.green, size: 18)
+                const Icon(Icons.check_circle, color: Colors.green, size: 18)
               else
                 Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
             ],
@@ -1375,7 +1594,7 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('No content available for type: ${content.type}'),
+          content: Text('no_content_available'.tr(args: [content.type])),
         ),
       );
     }
@@ -1383,22 +1602,27 @@ class _CourseDetailsScreenState extends State<CourseDetailsScreen> {
 
   void _openContentUrl(BuildContext context, String url) async {
     debugPrint('🔍 Opening content URL: $url');
+
     final uri = Uri.parse(url);
+
     try {
       final launched = await launchUrl(
         uri,
         mode: LaunchMode.externalApplication,
       );
+
       if (!launched) {
         final launchedNormal = await launchUrl(uri);
+
         if (!launchedNormal) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text('Cannot open: $url')));
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('cannot_open_url'.tr(args: [url]))),
+          );
         }
       }
     } catch (e) {
       debugPrint('❌ Failed to open URL: $e');
+
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Failed to open content: $e')));

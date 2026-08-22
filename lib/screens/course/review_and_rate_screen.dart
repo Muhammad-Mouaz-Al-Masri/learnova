@@ -426,6 +426,7 @@ class ReviewAndRateScreen extends StatelessWidget {
           child: Row(
             children: filters.map((filter) {
               final isSelected = provider.selectedFilter == filter;
+
               return Padding(
                 padding: const EdgeInsets.only(right: 8.0),
                 child: InkWell(
@@ -457,38 +458,47 @@ class ReviewAndRateScreen extends StatelessWidget {
             }).toList(),
           ),
         ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-          decoration: BoxDecoration(
-            color: cardColor,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: secondaryTextColor.withOpacity(0.3)),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: provider.selectedSort,
-              isExpanded: true,
-              icon: Icon(Icons.keyboard_arrow_down, color: primaryColor),
-              style: TextStyle(
-                fontSize: 14,
-                color: textColor,
-                fontWeight: FontWeight.w500,
+
+        // إظهار الترتيب فقط عند All
+        if (provider.selectedFilter == 'All') ...[
+          const SizedBox(height: 12),
+
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: secondaryTextColor.withOpacity(0.3)),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: provider.selectedSort,
+                isExpanded: true,
+                icon: Icon(Icons.keyboard_arrow_down, color: primaryColor),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: textColor,
+                  fontWeight: FontWeight.w500,
+                ),
+                onChanged: (newValue) {
+                  if (newValue != null) {
+                    provider.setSort(newValue);
+                  }
+                },
+                items: const [
+                  DropdownMenuItem<String>(
+                    value: 'Highest Rating',
+                    child: Text('Highest Rating'),
+                  ),
+                  DropdownMenuItem<String>(
+                    value: 'Lowest Rating',
+                    child: Text('Lowest Rating'),
+                  ),
+                ],
               ),
-              onChanged: (newValue) {
-                if (newValue != null) provider.setSort(newValue);
-              },
-              items: <String>['Latest', 'Oldest', 'Highest Rating']
-                  .map<DropdownMenuItem<String>>((String value) {
-                    return DropdownMenuItem<String>(
-                      value: value,
-                      child: Text(value),
-                    );
-                  })
-                  .toList(),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -530,10 +540,6 @@ class ReviewAndRateScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      review.timeAgo,
-                      style: TextStyle(fontSize: 12, color: secondaryTextColor),
-                    ),
                   ],
                 ),
               ),

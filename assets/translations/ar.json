@@ -1,0 +1,234 @@
+{
+  "app_name": "لينوفا",
+  "home": "الرئيسية",
+  "learning": "التعلّم",
+  "certificates": "الشهادات",
+  "profile": "الملف الشخصي",
+
+  "search_courses": "ابحث عن الدورات...",
+  "explore_courses": "استكشف الدورات",
+  "recommended_for_you": "موصى بها لك",
+  "explore_more": "استكشف المزيد",
+  "view_all": "عرض الكل",
+  "top_rated_courses": "الدورات الأعلى تقييماً",
+
+  "no_suggested_courses": "لا توجد دورات مقترحة",
+  "no_top_rated_courses": "لا توجد دورات ذات تقييم مرتفع",
+
+  "guest_mode": "وضع الضيف - أنت تتصفح كضيف",
+
+  "personal_info": "المعلومات الشخصية",
+  "account": "الحساب",
+  "settings": "الإعدادات",
+  "phone_number": "رقم الهاتف",
+  "education_level": "المستوى التعليمي",
+  "email": "البريد الإلكتروني",
+  "full_name": "الاسم الكامل",
+  "date_of_birth": "تاريخ الميلاد",
+  "current_balance": "الرصيد الحالي",
+
+  "dark_mode": "الوضع الداكن",
+  "language": "اللغة",
+  "english": "الإنجليزية",
+  "arabic": "العربية",
+
+  "contact_support": "التواصل مع الدعم",
+  "sign_out": "تسجيل الخروج",
+  "cancel": "إلغاء",
+  "save": "حفظ",
+
+  "login": "تسجيل الدخول",
+  "login_required": "تسجيل الدخول مطلوب",
+  "please_login": "يرجى تسجيل الدخول للوصول إلى هذه الميزة.",
+
+  "edit": "تعديل",
+  "enter_new": "أدخل",
+
+  "confirm_logout": "تأكيد تسجيل الخروج",
+  "logout_question": "هل أنت متأكد أنك تريد تسجيل الخروج؟",
+  "logout": "تسجيل الخروج",
+  "logout_failed": "فشل تسجيل الخروج. يرجى المحاولة مرة أخرى.",
+
+  "sync_completed": "اكتملت المزامنة",
+  "offline_progress_saved": "تم حفظ تقدمك أثناء عدم الاتصال بنجاح.",
+  "syncing_progress": "جاري مزامنة التقدم",
+  "saving_offline_progress": "جاري حفظ تقدمك أثناء عدم الاتصال...",
+
+  "search_tutorial": "ابحث عن الدورات من هنا.",
+  "filter_tutorial": "استخدم الفلاتر للعثور على الدورات التي تحتاجها.",
+  "top_rated_tutorial": "اكتشف الدورات الأعلى تقييماً من هنا.",
+  "notifications_tutorial": "تحقق من إشعاراتك من هنا.",
+  "downloads_tutorial": "الوصول إلى الدورات التي قمت بتحميلها.",
+  "ai_tutorial": "اسأل الذكاء الاصطناعي للحصول على المساعدة في تعلمك.",
+
+  "skip": "تخطي",
+
+  "enroll_required": "التسجيل مطلوب",
+  "please_enroll": "يرجى التسجيل في الدورة للوصول إلى هذه الميزة.",
+  "enroll": "تسجيل",
+
+  "rating": "التقييم",
+  "students": "الطلاب",
+
+  "chat_activity": "نشاط المحادثة",
+  "response_speed": "سرعة الاستجابة",
+
+  "interaction_not_available": "غير متاح",
+  "interaction_very_high": "مرتفع جداً",
+  "interaction_high": "مرتفع",
+  "interaction_normal": "عادي",
+  "interaction_medium": "متوسط",
+  "interaction_low": "منخفض",
+  "interaction_very_low": "منخفض جداً",
+
+  "interaction_fast": "سريع",
+  "interaction_slow": "بطيء",
+
+  "lifetime_access": "وصول مدى الحياة",
+  "discount_percent_off": "{0}% خصم",
+
+  "course_schedule": "جدول الدورة",
+  "starts": "يبدأ",
+  "ends": "ينتهي",
+
+  "enroll_now": "سجل الآن",
+  "enrolled": "مسجل",
+
+  "course_overview": "نظرة عامة",
+  "curriculum": "المنهج",
+  "sections": "أقسام",
+  "no_sections_available": "لا توجد أقسام متاحة لهذه الدورة حتى الآن.",
+
+  "professional_certification": "شهادة احترافية",
+  "certificate_available": "الشهادة متاحة",
+  "complete_lessons_to_unlock": "أكمل جميع الدروس لفتحها",
+  "go_to_certificates": "اذهب إلى الشهادات لعرضها",
+
+  "quizzes": "اختبارات",
+  "test_your_knowledge": "اختبر معرفتك",
+
+  "video": "فيديو",
+  "pdf": "ملف PDF",
+  "article": "مقال",
+  "completed": "مكتمل",
+  "minutes": "دقائق",
+
+  "no_course_data": "لا توجد بيانات للدورة",
+
+  "please_enroll_to_access_chat": "يرجى التسجيل في الدورة للوصول إلى المحادثة.",
+  "failed_to_load_chat": "فشل تحميل المحادثة: {0}",
+  "cannot_open_url": "لا يمكن فتح: {0}",
+  "no_content_available": "لا يوجد محتوى متاح للنوع: {0}",
+
+  "section": "قسم",
+  "lessons": "دروس",
+
+  "learnova": "لينوفا",
+  "video_not_available_offline": "هذا الفيديو غير متاح دون اتصال",
+  "download_video_first": "يرجى تحميله أولاً أثناء الاتصال بالإنترنت",
+  "retry": "إعادة المحاولة",
+
+  "downloaded": "تم التحميل",
+  "downloading": "جاري التحميل",
+  "download_for_offline": "تحميل للمشاهدة دون اتصال",
+  "download": "تحميل",
+
+  "choose_download_quality": "اختر جودة التحميل",
+  "one_quality_only": "سيتم تحميل جودة واحدة فقط.",
+  "no_video_qualities": "لم يتم العثور على جودات متاحة لهذا الفيديو",
+  "download_started": "بدأ تحميل {0}",
+  "download_failed": "فشل التحميل: {0}",
+  "failed_to_get_qualities": "فشل في جلب الجودات: {0}",
+
+  "my_notes": "ملاحظاتي",
+  "public_comments": "التعليقات العامة",
+  "my_private_notes": "ملاحظاتي الخاصة",
+  "public_notes": "الملاحظات العامة",
+  "add_note": "إضافة ملاحظة",
+  "no_private_notes": "لا توجد ملاحظات خاصة بعد",
+  "no_public_notes": "لا توجد ملاحظات عامة بعد",
+  "notes_error": "خطأ: {0}",
+
+  "add_private_note": "إضافة ملاحظة خاصة",
+  "add_public_note": "إضافة ملاحظة عامة",
+  "enter_your_note": "أدخل ملاحظتك...",
+  "video_timestamp_seconds": "وقت الفيديو (بالثواني)",
+  "timestamp_example": "مثال: 120",
+
+  "note_added_successfully": "تمت إضافة الملاحظة بنجاح",
+  "failed_to_add_note": "فشل في إضافة الملاحظة",
+
+  "add_to_private_notes": "إضافة إلى ملاحظاتي الخاصة",
+  "added_to_private_notes": "تمت الإضافة إلى الملاحظات الخاصة",
+  "failed": "فشل",
+
+  "edit_note": "تعديل الملاحظة",
+  "delete_note": "حذف الملاحظة",
+  "note_deleted": "تم حذف الملاحظة",
+  "failed_to_delete": "فشل الحذف",
+
+  "note_updated": "تم تحديث الملاحظة",
+  "update_failed": "فشل التحديث",
+
+  "you": "أنت",
+  "offline_mode": "وضع عدم الاتصال",
+
+  "certificates_screen_title": "شهاداتي",
+  "celebrate_achievements": "احتفل بإنجازاتك، {0}!",
+  "error": "خطأ: {0}",
+  "retry": "إعادة المحاولة",
+
+  "total_earned": "إجمالي الشهادات",
+  "last_completed": "آخر دورة مكتملة",
+
+  "no_certificates": "لا توجد شهادات بعد. أكمل دورة للحصول على شهادة!",
+
+  "download_pdf": "تحميل PDF",
+  "opening_certificate": "جاري فتح الشهادة...",
+  "could_not_open_file": "تعذر فتح الملف: {0}",
+
+  "keep_learning": "استمر في التعلم!",
+  "certificates_earned": "{0} شهادات مكتسبة",
+  "keep_it_up": "أحسنت، {0}!",
+  "finish_another_course": "أكمل دورة أخرى لتحصل على شارتك الاحترافية التالية.",
+  "close": "إغلاق",
+
+
+  "filters": "الفلاتر",
+  "reset": "إعادة ضبط",
+  "search_keyword": "ابحث عن كلمة مفتاحية...",
+  "course_status": "حالة الدورة",
+  "all": "الكل",
+  "active": "نشطة",
+  "completed": "مكتملة",
+  "upcoming": "قادمة",
+  "categories": "التصنيفات",
+  "price_range": "نطاق السعر",
+  "apply_filters": "تطبيق الفلاتر",
+  "guest": "زائر",
+  "hello_user": "مرحباً، {name} 👋",
+  "ready_to_learn": "هل أنت مستعد لتعلم شيء جديد اليوم؟",
+  
+    "offline_mode": "وضع عدم الاتصال",
+    "no_lessons_for_course": "لا توجد دروس لهذه الدورة.",
+    "download_videos_online": "قم بتحميل الفيديوهات أثناء الاتصال بالإنترنت لمشاهدتها دون اتصال",
+    "downloaded_check": "تم التحميل ✓",
+    "downloading_percentage": "جاري التحميل... {0}%",
+    "pending": "في الانتظار"
+    ,"my_downloads": "تحميلاتي",
+  "sync_progress": "مزامنة التقدم",
+  "no_downloads_yet": "لا توجد تحميلات بعد",
+  "no_offline_videos": "لا توجد فيديوهات متاحة دون اتصال",
+  "downloaded_videos_appear_here": "ستظهر الفيديوهات التي قمت بتحميلها هنا",
+  "connect_download_offline": "اتصل بالإنترنت وقم بتحميل الفيديوهات لمشاهدتها دون اتصال",
+  "other_downloads": "تحميلات أخرى",
+  "video_count": "{count} فيديو",
+  "downloading_count": "{count} قيد التحميل",
+  "completed_count": "{count} مكتملة",
+  "clear_all_downloads": "مسح جميع التحميلات؟",
+  "remove_all_downloaded_videos": "سيؤدي هذا إلى إزالة جميع الفيديوهات التي تم تحميلها.",
+  "clear": "مسح",
+  "ok": "حسناً",
+  "complete_course_to_get_certificate": "أكمل الكورس للحصول على شهادتك.",
+  "certificate_locked": "الشهادة مقفلة"
+  }

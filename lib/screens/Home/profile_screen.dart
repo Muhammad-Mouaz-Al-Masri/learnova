@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:learnova/screens/Auth/log_in_screen.dart';
 import 'package:learnova/screens/chat/support_chat_screen.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
+import 'package:learnova/state_mangment/Auth/login_provider.dart';
 import 'package:learnova/state_mangment/course_chat_state.dart';
 import 'package:learnova/state_mangment/home_page/profile_provider.dart';
 import 'package:learnova/state_mangment/theme_provider.dart';
 import 'package:learnova/widgets/loading_widget.dart'; // ✅ استيراد LoadingWidget
 import 'package:provider/provider.dart';
 import 'package:crop_your_image/crop_your_image.dart';
+import 'package:easy_localization/easy_localization.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -84,7 +87,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Personal Info',
+                    'personal_info'.tr(),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -103,7 +106,8 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Account',
+                    'account'.tr(),
+
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -121,7 +125,8 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    'Settings',
+                    'settings'.tr(),
+
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -352,7 +357,7 @@ class ProfileScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'CURRENT BALANCE',
+                'current_balance'.tr(),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
@@ -408,11 +413,11 @@ class ProfileScreen extends StatelessWidget {
         children: [
           _buildInfoRow(
             Icons.phone_outlined,
-            'Phone Number',
+            'phone_number'.tr(),
             provider.phoneNumber,
             () => _showEditDialog(
               context,
-              'Phone Number',
+              'phone_number'.tr(),
               provider.phoneNumber,
               (val) => provider.updatePhone(val),
             ),
@@ -423,11 +428,11 @@ class ProfileScreen extends StatelessWidget {
           Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildInfoRow(
             Icons.school_outlined,
-            'Education Level',
+            'education_level'.tr(),
             provider.educationLevel,
             () => _showEditDialog(
               context,
-              'Education Level',
+              'education_level'.tr(),
               provider.educationLevel,
               (val) => provider.updateEducation(val),
             ),
@@ -514,7 +519,7 @@ class ProfileScreen extends StatelessWidget {
         children: [
           _buildInfoRowReadOnly(
             Icons.email_outlined,
-            'Email',
+            'email'.tr(),
             provider.email,
             primaryColor,
             textColor,
@@ -523,7 +528,7 @@ class ProfileScreen extends StatelessWidget {
           Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildInfoRowReadOnly(
             Icons.person_outline,
-            'Full Name',
+            'full_name'.tr(),
             provider.fullName,
             primaryColor,
             textColor,
@@ -532,7 +537,7 @@ class ProfileScreen extends StatelessWidget {
           Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
           _buildInfoRowReadOnly(
             Icons.cake_outlined,
-            'Date of Birth',
+            'date_of_birth'.tr(),
             provider.dateOfBirth,
             primaryColor,
             textColor,
@@ -626,7 +631,7 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
-                    'Dark Mode',
+                    'dark_mode'.tr(),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -637,23 +642,39 @@ class ProfileScreen extends StatelessWidget {
                 Switch(
                   value: themeProvider.isDarkMode,
                   activeThumbColor: primaryColor,
-                  onChanged: (val) => themeProvider.toggleDarkMode(val),
+                  onChanged: (val) {
+                    themeProvider.toggleDarkMode(val);
+                  },
                 ),
               ],
             ),
           ),
+
           Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
+
+          // Language
+          _buildSettingsRow(
+            Icons.language_outlined,
+            'language'.tr(),
+            () => _showLanguageDialog(context),
+            primaryColor,
+            textColor,
+            secondaryTextColor,
+          ),
+
+          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
+
           _buildSettingsRow(
             Icons.support_agent_outlined,
-            'Contact Support',
+            'contact_support'.tr(),
             () => _openSupportChat(context),
             primaryColor,
             textColor,
             secondaryTextColor,
           ),
-          Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
 
           Divider(height: 1, color: dividerColor, indent: 16, endIndent: 16),
+
           _buildSignOutRow(context, context.read<AuthProvider>()),
         ],
       ),
@@ -725,9 +746,9 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
-            const Text(
-              'Sign Out',
-              style: TextStyle(
+            Text(
+              'sign_out'.tr(),
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFFDC2626),
@@ -841,6 +862,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   // ✅ دالة معالجة تسجيل الخروج مع استخدام LoadingWidget
+  // ✅ دالة معالجة تسجيل الخروج مع التوجيه إلى LogInScreen
   Future<void> _handleLogout(
     BuildContext context,
     AuthProvider authProvider,
@@ -878,7 +900,7 @@ class ProfileScreen extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      // ✅ عرض شاشة تحميل كاملة باستخدام LoadingWidget
+      // ✅ عرض شاشة تحميل
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -891,18 +913,89 @@ class ProfileScreen extends StatelessWidget {
 
       final success = await authProvider.logout();
 
-      // إغلاق شاشة التحميل
+      // ✅ إغلاق شاشة التحميل
       if (context.mounted) {
         Navigator.pop(context);
       }
 
+      // ✅ التوجيه إلى LogInScreen مع توفير LoginProvider
       if (context.mounted) {
         if (success) {
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(
+              builder: (_) => ChangeNotifierProvider(
+                create: (_) => LoginProvider(),
+                child: const LogInScreen(),
+              ),
+            ),
+            (route) => false, // يزيل جميع الشاشات السابقة
+          );
+        } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Logged out successfully')),
+            const SnackBar(content: Text('Logout failed. Please try again.')),
           );
         }
       }
     }
   }
+}
+
+void _showLanguageDialog(BuildContext context) {
+  final currentLocale = context.locale;
+
+  showDialog(
+    context: context,
+    builder: (dialogContext) {
+      final theme = Theme.of(dialogContext);
+
+      return AlertDialog(
+        backgroundColor: theme.cardColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'language'.tr(),
+          style: TextStyle(
+            color: theme.textTheme.bodyLarge?.color,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            RadioListTile<Locale>(
+              value: const Locale('en'),
+              groupValue: currentLocale,
+              title: Text('english'.tr()),
+              secondary: const Text('🇬🇧', style: TextStyle(fontSize: 22)),
+              onChanged: (locale) async {
+                if (locale == null) return;
+
+                await context.setLocale(locale);
+
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                }
+              },
+            ),
+
+            RadioListTile<Locale>(
+              value: const Locale('ar'),
+              groupValue: currentLocale,
+              title: Text('arabic'.tr()),
+              secondary: const Text('🇸🇦', style: TextStyle(fontSize: 22)),
+              onChanged: (locale) async {
+                if (locale == null) return;
+
+                await context.setLocale(locale);
+
+                if (dialogContext.mounted) {
+                  Navigator.pop(dialogContext);
+                }
+              },
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

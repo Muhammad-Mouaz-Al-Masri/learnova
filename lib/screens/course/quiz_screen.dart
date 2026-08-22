@@ -47,15 +47,7 @@ class QuizScreen extends StatelessWidget {
               fontSize: 22,
             ),
           ),
-          actions: [
-            IconButton(
-              icon: Icon(
-                Icons.notifications_none_outlined,
-                color: primaryColor,
-              ),
-              onPressed: () {},
-            ),
-          ],
+          actions: [],
         ),
         body: Consumer<QuizScreenProvider>(
           builder: (context, quizProvider, child) {

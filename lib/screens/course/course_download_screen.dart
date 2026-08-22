@@ -1,4 +1,6 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:learnova/theme/theme.dart';
 import 'package:provider/provider.dart';
 import 'package:learnova/state_mangment/course/download_manager_provider.dart';
 import 'package:learnova/screens/course/video_screen.dart';
@@ -16,6 +18,7 @@ class CourseDownloadScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final primaryColor = theme.primaryColor;
     final backgroundColor = theme.scaffoldBackgroundColor;
     final cardColor = theme.cardColor;
@@ -27,7 +30,7 @@ class CourseDownloadScreen extends StatelessWidget {
       builder: (context, provider, _) {
         final isOnline = provider.isOnline;
 
-        // ✅ جلب جميع الفيديوهات (مكتملة + قيد التحميل)
+        // جلب جميع الفيديوهات الخاصة بالكورس
         final lessons = provider.downloads
             .where(
               (d) => d.courseTitle == courseTitle || d.courseId == courseId,
@@ -38,13 +41,16 @@ class CourseDownloadScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: backgroundColor,
+
+          // ==========================================================
+          // APP BAR
+          // ==========================================================
           appBar: AppBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back, color: textColor),
-              onPressed: () => Navigator.pop(context),
-            ),
+            automaticallyImplyLeading: false,
+            leading: const SizedBox.shrink(),
+
             title: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -58,11 +64,12 @@ class CourseDownloadScreen extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                // ✅ مؤشر وضع الأوفلاين
+
+                // وضع عدم الاتصال
                 if (!isOnline)
                   Text(
-                    'Offline Mode',
-                    style: TextStyle(
+                    context.tr('offline_mode'),
+                    style: const TextStyle(
                       color: Colors.orange,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
@@ -71,6 +78,10 @@ class CourseDownloadScreen extends StatelessWidget {
               ],
             ),
           ),
+
+          // ==========================================================
+          // BODY
+          // ==========================================================
           body: lessons.isEmpty
               ? Center(
                   child: Column(
@@ -83,19 +94,23 @@ class CourseDownloadScreen extends StatelessWidget {
                         size: 64,
                         color: secondaryTextColor,
                       ),
+
                       const SizedBox(height: 16),
+
                       Text(
-                        'No lessons for this course.',
+                        context.tr('no_lessons_for_course'),
                         style: TextStyle(
                           fontSize: 16,
                           color: textColor,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+
                       if (!isOnline) ...[
                         const SizedBox(height: 8),
+
                         Text(
-                          'Download videos while online to watch offline',
+                          context.tr('download_videos_online'),
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
@@ -111,6 +126,7 @@ class CourseDownloadScreen extends StatelessWidget {
                   itemCount: lessons.length,
                   itemBuilder: (context, index) {
                     final item = lessons[index];
+
                     return _buildLessonCard(
                       context,
                       item,
@@ -120,7 +136,6 @@ class CourseDownloadScreen extends StatelessWidget {
                       secondaryTextColor,
                       dividerColor,
                       provider,
-                      isOnline,
                     );
                   },
                 ),
@@ -128,6 +143,10 @@ class CourseDownloadScreen extends StatelessWidget {
       },
     );
   }
+
+  // ================================================================
+  // LESSON CARD
+  // ================================================================
 
   Widget _buildLessonCard(
     BuildContext context,
@@ -138,37 +157,53 @@ class CourseDownloadScreen extends StatelessWidget {
     Color secondaryTextColor,
     Color dividerColor,
     DownloadManagerProvider provider,
-    bool isOnline,
   ) {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+
       color: cardColor,
+
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: dividerColor),
       ),
+
       child: ListTile(
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(8),
+
           child: Container(
             width: 50,
             height: 50,
+
             color: primaryColor.withOpacity(0.1),
+
             child: Icon(Icons.video_file, color: primaryColor),
           ),
         ),
+
         title: Text(
           item.title,
           style: TextStyle(color: textColor, fontWeight: FontWeight.w500),
         ),
-        subtitle: _buildSubtitle(item, primaryColor, secondaryTextColor),
+
+        subtitle: _buildSubtitle(
+          context,
+          item,
+          primaryColor,
+          secondaryTextColor,
+        ),
+
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // ✅ زر التشغيل يظهر فقط عند اكتمال التحميل
+            // ========================================================
+            // PLAY
+            // ========================================================
             if (item.isCompleted)
               IconButton(
-                icon: Icon(Icons.play_circle_fill, color: Colors.green),
+                icon: const Icon(Icons.play_circle_fill, color: Colors.green),
+
                 onPressed: () {
                   Navigator.push(
                     context,
@@ -186,10 +221,16 @@ class CourseDownloadScreen extends StatelessWidget {
                   );
                 },
               ),
-            // ✅ زر الحذف يظهر دائماً (حتى في وضع الأوفلاين)
+
+            // ========================================================
+            // DELETE
+            // ========================================================
             IconButton(
-              icon: Icon(Icons.delete_outline, color: Colors.red),
-              onPressed: () => provider.removeDownload(item.contentId),
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+
+              onPressed: () {
+                provider.removeDownload(item.contentId);
+              },
             ),
           ],
         ),
@@ -197,37 +238,60 @@ class CourseDownloadScreen extends StatelessWidget {
     );
   }
 
+  // ================================================================
+  // SUBTITLE
+  // ================================================================
+
   Widget _buildSubtitle(
+    BuildContext context,
     DownloadItem item,
     Color primaryColor,
     Color secondaryTextColor,
   ) {
+    // ================================================================
+    // COMPLETED
+    // ================================================================
+
     if (item.isCompleted) {
       return Text(
-        'Downloaded ✓',
-        style: TextStyle(color: Colors.green, fontSize: 12),
+        context.tr('downloaded_check'),
+        style: const TextStyle(color: Colors.green, fontSize: 12),
       );
-    } else if (item.isDownloading) {
+    }
+    // ================================================================
+    // DOWNLOADING
+    // ================================================================
+    else if (item.isDownloading) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 4),
+
           LinearProgressIndicator(
             value: item.progress,
             color: primaryColor,
             backgroundColor: primaryColor.withOpacity(0.1),
           ),
+
           const SizedBox(height: 4),
+
           Text(
             item.progressMessage ??
-                'Downloading... ${(item.progress * 100).toStringAsFixed(0)}%',
+                context.tr(
+                  'downloading_percentage',
+                  args: [(item.progress * 100).toStringAsFixed(0)],
+                ),
             style: TextStyle(fontSize: 12, color: secondaryTextColor),
           ),
         ],
       );
-    } else {
+    }
+    // ================================================================
+    // PENDING
+    // ================================================================
+    else {
       return Text(
-        'Pending',
+        context.tr('pending'),
         style: TextStyle(fontSize: 12, color: secondaryTextColor),
       );
     }

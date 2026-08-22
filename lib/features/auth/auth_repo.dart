@@ -104,4 +104,56 @@ class AuthRepo {
     }
     return null;
   }
+
+  Future<bool> forgotPassword(String email) async {
+    try {
+      final result = await apiServices.post(
+        'forgot-password',
+        null, // لا يوجد body
+        queryParameters: {'email': email},
+      );
+      // result['status'] == 200
+      return result['status'] == 200;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // 2️⃣ التحقق من OTP
+  Future<bool> checkForgotOtp(String email, String otp) async {
+    try {
+      final result = await apiServices.post(
+        'check-forgot-otp',
+        null,
+        queryParameters: {'email': email, 'otp_code': otp},
+      );
+      return result['status'] == 200;
+    } catch (e) {
+      rethrow;
+    }
+  }
+
+  // 3️⃣ إعادة تعيين كلمة المرور
+  Future<bool> resetPassword({
+    required String email,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final result = await apiServices.post(
+        'reset-password',
+        null,
+        queryParameters: {
+          'email': email,
+          'otp_code': otp,
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
+      );
+      return result['status'] == 200;
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

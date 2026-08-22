@@ -54,6 +54,14 @@ class DioClient {
   }
 
   bool _isPublicPath(String path) {
+    if (path == 'login' ||
+        path == 'register' ||
+        path == 'forgot-password' ||
+        path == 'check-forgot-otp' ||
+        path == 'reset-password') {
+      return true;
+    }
+
     if (path == 'student/categories' || path == 'student/courses') {
       return true;
     }

@@ -136,11 +136,13 @@ class VideoScreenProvider extends ChangeNotifier {
 
           _playerController = BetterPlayerController(
             BetterPlayerConfiguration(
-              autoPlay: true,
+              autoPlay: false,
               looping: false,
               aspectRatio: 16 / 9,
               fit: BoxFit.contain,
               controlsConfiguration: BetterPlayerControlsConfiguration(
+                playIcon: Icons.play_arrow_rounded,
+                pauseIcon: Icons.pause_rounded,
                 showControls: true,
                 enableAudioTracks: false,
                 enableSubtitles: false,
@@ -188,11 +190,14 @@ class VideoScreenProvider extends ChangeNotifier {
 
         _playerController = BetterPlayerController(
           BetterPlayerConfiguration(
-            autoPlay: true,
+            autoPlay: false,
             looping: false,
             aspectRatio: 16 / 9,
+
             fit: BoxFit.contain,
             controlsConfiguration: BetterPlayerControlsConfiguration(
+              playIcon: Icons.play_arrow_rounded,
+              pauseIcon: Icons.pause_rounded,
               showControls: true,
               enableAudioTracks: false,
               enableSubtitles: false,
@@ -382,14 +387,14 @@ class VideoScreenProvider extends ChangeNotifier {
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
         _notes = [];
-        _notesError = null;
+        _notesError = 'No public notes yet';
       } else {
-        _notesError = e.toString();
+        _notesError = 'No public notes yet';
       }
       _isLoadingNotes = false;
       notifyListeners();
     } catch (e) {
-      _notesError = e.toString();
+      _notesError = 'No public notes yet';
       _isLoadingNotes = false;
       notifyListeners();
     }
@@ -408,14 +413,14 @@ class VideoScreenProvider extends ChangeNotifier {
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) {
         _privateNotes = [];
-        _privateNotesError = null;
+        _privateNotesError = 'No private Notes yet';
       } else {
-        _privateNotesError = e.toString();
+        _privateNotesError = 'No private Notes yet';
       }
       _isLoadingPrivateNotes = false;
       notifyListeners();
     } catch (e) {
-      _privateNotesError = e.toString();
+      _privateNotesError = 'No private Notes yet';
       _isLoadingPrivateNotes = false;
       notifyListeners();
     }

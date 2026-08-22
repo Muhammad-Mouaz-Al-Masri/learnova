@@ -248,19 +248,26 @@ class _AIState extends State<AI> {
             ),
             const SizedBox(width: 8),
           ],
+
           Flexible(
             child: Column(
               crossAxisAlignment: isMe
                   ? CrossAxisAlignment.end
                   : CrossAxisAlignment.start,
               children: [
+                // اسم المرسل
                 Text(
-                  message.senderName.isNotEmpty
-                      ? message.senderName
-                      : (isMe ? 'You' : 'AI'),
+                  isMe
+                      ? (message.senderName.isNotEmpty
+                            ? message.senderName
+                            : 'You')
+                      : 'AI',
                   style: TextStyle(fontSize: 11, color: secondaryTextColor),
                 ),
+
                 const SizedBox(height: 4),
+
+                // الرسالة
                 Container(
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.of(context).size.width * 0.75,
@@ -279,7 +286,7 @@ class _AIState extends State<AI> {
                   ),
                   child: Text(
                     message.body,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 15,
                       height: 1.4,

@@ -127,7 +127,7 @@ class _SplashScreenState extends State<SplashScreen>
                   highlightColor: Colors.white,
                   period: const Duration(milliseconds: 1800),
                   child: const Text(
-                    'Learn smarter, grow smarter',
+                    'Learn smarter, grow better',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 13,

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:learnova/state_mangment/Auth/auth_provider.dart';
 import 'package:provider/provider.dart';
@@ -8,19 +9,24 @@ class NameSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     final textColor = theme.textTheme.bodyLarge?.color ?? Colors.black87;
+
     final secondaryTextColor = theme.textTheme.bodySmall?.color ?? Colors.grey;
+
     final primaryColor = theme.primaryColor;
 
-    // ✅ الحصول على AuthProvider
+    // الحصول على AuthProvider
     final authProvider = context.watch<AuthProvider>();
     final userModel = authProvider.userModel;
 
     debugPrint('🖼️ Avatar URL: ${userModel?.avatarUrl}');
-    // ✅ استخراج الاسم
-    String displayName = 'Guest';
+
+    // استخراج الاسم الأول
+    String displayName = context.tr('guest');
+
     if (userModel != null && userModel.fullName.isNotEmpty) {
-      displayName = userModel.fullName.split(' ').first; // الاسم الأول
+      displayName = userModel.fullName.split(' ').first;
     }
 
     return Row(
@@ -30,23 +36,23 @@ class NameSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hello, $displayName 👋',
+                context.tr('hello_user', namedArgs: {'name': displayName}),
                 style: TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.bold,
                   color: textColor,
                 ),
               ),
+
               const SizedBox(height: 4),
+
               Text(
-                'Ready to learn something new today?',
+                context.tr('ready_to_learn'),
                 style: TextStyle(fontSize: 13, color: secondaryTextColor),
               ),
             ],
           ),
         ),
-
-        // ✅ صورة المستخدم
       ],
     );
   }

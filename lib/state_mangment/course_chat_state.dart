@@ -1,9 +1,13 @@
+// lib/state_mangment/course_chat_state.dart
+
 import 'package:flutter/material.dart';
 import 'package:learnova/core/services/realtime_service.dart';
+import 'dart:convert';
+
 import 'package:learnova/screens/chat/ChatMessageModel.dart';
 import 'package:learnova/screens/chat/ChatRepo.dart';
+import 'package:learnova/screens/chat/announcement_model.dart';
 import 'package:learnova/screens/chat/conversation_model.dart';
-import 'dart:convert';
 
 class CourseChatState extends ChangeNotifier {
   final ChatRepo _repo = ChatRepo();
@@ -12,32 +16,44 @@ class CourseChatState extends ChangeNotifier {
   List<ConversationModel> _conversations = [];
   List<ChatMessageModel> _messages = [];
   List<ChatMessageModel> _pinnedMessages = [];
+  List<AnnouncementModel> _announcements = [];
 
   bool _isLoadingConversations = false;
   bool _isLoadingMessages = false;
+  bool _isLoadingAnnouncements = false;
   String? _error;
 
+  int _currentUserId = 0;
+  int? _currentCourseId; // ✅ تخزين معرف الدورة الحالية
+
+  // Getters
   List<ConversationModel> get conversations => _conversations;
   List<ChatMessageModel> get messages => _messages;
   List<ChatMessageModel> get pinnedMessages => _pinnedMessages;
+  List<AnnouncementModel> get announcements => _announcements;
   bool get isLoadingConversations => _isLoadingConversations;
   bool get isLoadingMessages => _isLoadingMessages;
+  bool get isLoadingAnnouncements => _isLoadingAnnouncements;
   String? get error => _error;
-
-  int _currentUserId = 0;
-
   int get currentUserId => _currentUserId;
+  int? get currentCourseId => _currentCourseId;
 
   void setCurrentUserId(int userId) {
     _currentUserId = userId;
     notifyListeners();
   }
 
+  void setCurrentCourseId(int courseId) {
+    _currentCourseId = courseId;
+  }
+
+  // ==================== تحميل المحادثات ====================
   Future<void> loadConversations() async {
     if (_disposed) return;
     _isLoadingConversations = true;
     _error = null;
     notifyListeners();
+
     try {
       _conversations = await _repo.getConversations();
       if (_disposed) return;
@@ -51,14 +67,24 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
-  Future<void> loadMessages(int conversationId) async {
+  // ==================== تحميل الرسائل والإعلانات معاً ====================
+  Future<void> loadMessages(int conversationId, {int? courseId}) async {
     if (_disposed) return;
     _isLoadingMessages = true;
     _error = null;
     notifyListeners();
+
     try {
+      // تحميل الرسائل
       _messages = (await _repo.getMessages(conversationId)).reversed.toList();
       _pinnedMessages = await _repo.getPinnedMessages(conversationId);
+
+      // ✅ تحميل الإعلانات إذا كان لدينا courseId
+      if (courseId != null) {
+        _currentCourseId = courseId;
+        await _loadAnnouncements(courseId);
+      }
+
       if (_disposed) return;
       _isLoadingMessages = false;
       notifyListeners();
@@ -70,6 +96,30 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
+  // ==================== تحميل الإعلانات (داخلية) ====================
+  Future<void> _loadAnnouncements(int courseId) async {
+    if (_disposed) return;
+    _isLoadingAnnouncements = true;
+    notifyListeners();
+
+    try {
+      _announcements = await _repo.getCourseAnnouncements(courseId);
+      if (_disposed) return;
+      _isLoadingAnnouncements = false;
+      notifyListeners();
+    } catch (e) {
+      debugPrint('❌ loadAnnouncements error: $e');
+      _isLoadingAnnouncements = false;
+      notifyListeners();
+    }
+  }
+
+  // ==================== تحميل الإعلانات (عامة، يمكن استدعاؤها من الخارج) ====================
+  Future<void> loadAnnouncements(int courseId) async {
+    await _loadAnnouncements(courseId);
+  }
+
+  // ==================== إرسال رسالة ====================
   Future<void> sendMessage(int conversationId, String text) async {
     if (text.trim().isEmpty) return;
     try {
@@ -79,6 +129,7 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
+  // ==================== إنشاء محادثة دعم ====================
   Future<ConversationModel?> createSupportConversation() async {
     try {
       final conversation = await _repo.createSupportConversation();
@@ -90,6 +141,7 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
+  // ==================== إنشاء شكوى مع موضوع ====================
   Future<int?> createComplaintAndSend({
     required String complaintText,
     required String subjectType,
@@ -110,6 +162,7 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
+  // ==================== إنشاء شكوى عامة ====================
   Future<int?> createGeneralComplaint({required String complaintText}) async {
     try {
       final conversation = await _repo.createComplaintConversation(
@@ -123,6 +176,7 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
+  // ==================== تبديل الإعجاب ====================
   Future<void> toggleLike(int messageId) async {
     try {
       await _repo.toggleLike(messageId);
@@ -154,6 +208,7 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
+  // ==================== تعديل الرسالة ====================
   Future<void> editMessage({
     required int messageId,
     required String newBody,
@@ -186,14 +241,13 @@ class CourseChatState extends ChangeNotifier {
     }
   }
 
-  // ✅ الاستماع للرسائل الجديدة عبر WebSocket
+  // ==================== WebSocket - الاستماع للرسائل الجديدة ====================
   void listenToMessages(int conversationId) async {
     if (_disposed) return;
 
     final realtime = RealtimeService.instance;
 
     try {
-      // التأكد من وجود اتصال WebSocket
       await realtime.connect();
 
       if (_disposed) return;
@@ -201,68 +255,96 @@ class CourseChatState extends ChangeNotifier {
       realtime.onChatMessage = (channel, data) {
         if (_disposed) return;
 
+        debugPrint('========================================');
+        debugPrint('💬 COURSE CHAT REALTIME CALLBACK');
+        debugPrint('💬 CHANNEL: $channel');
+        debugPrint('💬 DATA: $data');
+        debugPrint('========================================');
+
         final expectedChannel = 'private-conversation.$conversationId';
 
         if (channel != expectedChannel) {
+          debugPrint('⚠️ Wrong channel');
+
+          debugPrint('Expected: $expectedChannel');
+
+          debugPrint('Received: $channel');
+
           return;
         }
 
         try {
           dynamic messageData = data;
 
-          // أحيانًا Reverb يعيد data كـ String
           if (messageData is String) {
             messageData = jsonDecode(messageData);
           }
 
           if (messageData is! Map) {
-            debugPrint('❌ Invalid realtime message data: $messageData');
+            debugPrint('❌ Invalid realtime message data');
+
             return;
           }
 
-          final message = ChatMessageModel.fromJson(
-            Map<String, dynamic>.from(messageData),
-          );
+          final json = Map<String, dynamic>.from(messageData);
 
-          // التأكد أن الرسالة تخص هذه المحادثة
+          debugPrint('📦 Parsed message JSON: $json');
+
+          final message = ChatMessageModel.fromJson(json);
+
+          debugPrint('🆔 Message ID: ${message.id}');
+
+          debugPrint('💬 Message body: ${message.body}');
+
+          debugPrint('👤 User ID: ${message.userId}');
+
+          debugPrint('🤖 AI: ${message.isAiResponse}');
+
           if (message.conversationId != conversationId) {
+            debugPrint('⚠️ Message belongs to another conversation');
+
             return;
           }
 
-          // منع التكرار
           final alreadyExists = _messages.any((item) => item.id == message.id);
 
           if (alreadyExists) {
             debugPrint('⚠️ Message ${message.id} already exists');
+
             return;
           }
 
           _messages.add(message);
 
-          debugPrint('✅ New realtime message: ${message.id}');
+          debugPrint('✅ NEW REALTIME MESSAGE ADDED: ${message.id}');
 
           notifyListeners();
-        } catch (e) {
+        } catch (e, stackTrace) {
           debugPrint('❌ Failed to parse incoming message: $e');
+
+          debugPrint('$stackTrace');
         }
       };
 
       await realtime.subscribeToConversation(conversationId);
 
       debugPrint('✅ Listening to conversation $conversationId');
-    } catch (e) {
+    } catch (e, stackTrace) {
       debugPrint('❌ Failed to listen to conversation: $e');
+
+      debugPrint('$stackTrace');
     }
   }
 
+  // ==================== إيقاف الاستماع ====================
   Future<void> stopListening(int conversationId) async {
     if (_disposed) return;
 
     await RealtimeService.instance.unsubscribeFromConversation(conversationId);
-
     RealtimeService.instance.onChatMessage = null;
   }
 
+  // ==================== التنظيف ====================
   @override
   void dispose() {
     _disposed = true;

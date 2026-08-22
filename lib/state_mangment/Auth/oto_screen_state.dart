@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:learnova/Models/Auth/auth_responde.dart';
 import 'package:learnova/Models/Auth/user.dart';
@@ -50,8 +52,9 @@ class OtpScreenState extends ChangeNotifier {
     BuildContext context,
     UserModel userModel,
     String password,
-    String verify,
-  ) async {
+    String verify, {
+    Uint8List? imageBytes,
+  }) async {
     String fullCode = _otpCode.join();
 
     if (fullCode.length != codeLength) {
@@ -71,6 +74,7 @@ class OtpScreenState extends ChangeNotifier {
         phone: userModel.phone,
         email: userModel.email,
         otp: fullCode,
+        imageBytes: imageBytes,
       );
 
       if (authRespond != null && authRespond.token != null) {

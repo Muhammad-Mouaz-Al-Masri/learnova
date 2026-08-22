@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:learnova/core/utils/pref_helper.dart'; // ✅
+import 'package:learnova/screens/Auth/forgot_password_screen.dart';
 import 'package:learnova/screens/Auth/otp_screen.dart';
 import 'package:learnova/screens/Auth/signup_screen.dart';
 import 'package:learnova/screens/Home/home_screen.dart'; // ✅
@@ -20,9 +21,16 @@ class _LogInScreenState extends State<LogInScreen> {
   // ✅ دالة دخول الضيف
   Future<void> _continueAsGuest(BuildContext context) async {
     await PrefHelper.setGuestMode(true);
+    // داخل _resetPassword بعد النجاح
     if (context.mounted) {
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChangeNotifierProvider(
+            create: (_) => LoginProvider(),
+            child: const LogInScreen(),
+          ),
+        ),
         (route) => false,
       );
     }
@@ -107,7 +115,13 @@ class _LogInScreenState extends State<LogInScreen> {
                                 ),
                                 GestureDetector(
                                   onTap: () {
-                                    // أضف أكواد الانتقال لصفحة استعادة كلمة المرور هنا
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const ForgotPasswordScreen(),
+                                      ),
+                                    );
                                   },
                                   child: Text(
                                     'Forgot Password?',
@@ -259,8 +273,12 @@ class _LogInScreenState extends State<LogInScreen> {
                       OutlinedButton.icon(
                         onPressed: () => _continueAsGuest(context),
                         icon: const Icon(Icons.person_outline),
-                        label: const Text('Continue as Guest'),
+                        label: const Text(
+                          'Continue as Guest',
+                          style: TextStyle(fontSize: 12),
+                        ),
                         style: OutlinedButton.styleFrom(
+                          minimumSize: Size(180, 50),
                           foregroundColor: AppTheme.primaryColor,
                           side: const BorderSide(color: AppTheme.primaryColor),
                           padding: const EdgeInsets.symmetric(vertical: 14),

@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:learnova/core/utils/pref_helper.dart';
 import 'package:learnova/screens/Auth/log_in_screen.dart';
@@ -43,7 +44,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   final GlobalKey _searchKey = GlobalKey();
   final GlobalKey _filterKey = GlobalKey();
-  final GlobalKey _categoryKey = GlobalKey();
   final GlobalKey _suggestedCoursesKey = GlobalKey();
   final GlobalKey _topRatedKey = GlobalKey();
   final GlobalKey _notificationKey = GlobalKey();
@@ -99,34 +99,6 @@ class _HomeScreenState extends State<HomeScreen> {
             align: ContentAlign.bottom,
             child: const Text(
               'Use filters to find exactly the courses you need.',
-              style: TextStyle(color: Colors.white, fontSize: 17),
-            ),
-          ),
-        ],
-      ),
-
-      TargetFocus(
-        identify: 'categories',
-        keyTarget: _categoryKey,
-        contents: [
-          TargetContent(
-            align: ContentAlign.bottom,
-            child: const Text(
-              'Choose a category to explore its courses.',
-              style: TextStyle(color: Colors.white, fontSize: 17),
-            ),
-          ),
-        ],
-      ),
-
-      TargetFocus(
-        identify: 'suggested',
-        keyTarget: _suggestedCoursesKey,
-        contents: [
-          TargetContent(
-            align: ContentAlign.top,
-            child: const Text(
-              'Here you can find courses recommended for you.',
               style: TextStyle(color: Colors.white, fontSize: 17),
             ),
           ),
@@ -404,9 +376,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             size: 18,
                           ),
                           const SizedBox(width: 8),
-                          const Text(
-                            'GUEST MODE - You are browsing as a guest',
-                            style: TextStyle(
+                          Text(
+                            'guest_mode'.tr(),
+                            style: const TextStyle(
                               color: Colors.orange,
                               fontWeight: FontWeight.bold,
                               fontSize: 13,
@@ -424,6 +396,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       state.aiInsight!,
                     ),
                   ],
+                  SizedBox(height: 10),
                   KeyedSubtree(
                     key: _searchKey,
                     child: _buildSearchBar(
@@ -434,21 +407,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  KeyedSubtree(
-                    key: _categoryKey,
-                    child: _buildCategoryChips(
-                      state,
-                      cardColor,
-                      textColor,
-                      secondaryTextColor,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
+
                   _buildSectionHeader(
                     state.isGuestMode
-                        ? 'Explore Courses'
-                        : 'Recommended for you',
-                    state.isGuestMode ? 'View All' : 'Explore more',
+                        ? 'explore_courses'.tr()
+                        : 'recommended_for_you'.tr(),
+                    state.isGuestMode ? 'view_all'.tr() : 'explore_more'.tr(),
                     textColor,
                     onActionTap: () {
                       Navigator.push(
@@ -465,7 +429,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: _buildSuggestedCoursesList(state),
                   ),
                   const SizedBox(height: 24),
-                  _buildSectionHeader('Top Rated Courses', null, textColor),
+                  _buildSectionHeader(
+                    'top_rated_courses'.tr(),
+                    null,
+                    textColor,
+                  ),
                   const SizedBox(height: 16),
                   KeyedSubtree(
                     key: _topRatedKey,
@@ -555,22 +523,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 fontSize: 12,
               ),
               unselectedLabelStyle: const TextStyle(fontSize: 12),
-              items: const [
+              items: [
                 BottomNavigationBarItem(
-                  icon: Icon(Icons.home_filled),
-                  label: 'Home',
+                  icon: const Icon(Icons.home_filled),
+                  label: 'home'.tr(),
                 ),
+
                 BottomNavigationBarItem(
-                  icon: Icon(Icons.school_outlined),
-                  label: 'Learning',
+                  icon: const Icon(Icons.school_outlined),
+                  label: 'learning'.tr(),
                 ),
+
                 BottomNavigationBarItem(
-                  icon: Icon(Icons.workspace_premium),
-                  label: 'Certificates',
+                  icon: const Icon(Icons.workspace_premium),
+                  label: 'certificates'.tr(),
                 ),
+
                 BottomNavigationBarItem(
-                  icon: Icon(Icons.person_outline),
-                  label: 'Profile',
+                  icon: const Icon(Icons.person_outline),
+                  label: 'profile'.tr(),
                 ),
               ],
             );
@@ -667,13 +638,17 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Expanded(
           child: Container(
+            height: 56,
             decoration: BoxDecoration(
               color: cardColor,
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppTheme.primaryColor.withOpacity(0.25),
+                width: 1.2,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.grey.withOpacity(0.04),
-                  spreadRadius: 4,
+                  color: AppTheme.primaryColor.withOpacity(0.08),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -681,28 +656,58 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             child: TextField(
               controller: state.searchController,
+              style: TextStyle(
+                color: textColor,
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+              ),
               decoration: InputDecoration(
-                hintText: 'Search for courses...',
+                hintText: 'search_courses'.tr(),
                 hintStyle: TextStyle(color: secondaryTextColor, fontSize: 15),
-                prefixIcon: Icon(Icons.search, color: secondaryTextColor),
+                prefixIcon: Icon(
+                  Icons.search_rounded,
+                  color: AppTheme.primaryColor,
+                  size: 25,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide.none,
                 ),
-                contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(
+                    color: AppTheme.primaryColor.withOpacity(0.5),
+                    width: 1.5,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                  horizontal: 8,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8),
+
+        const SizedBox(width: 10),
+
         Container(
+          height: 56,
+          width: 56,
           decoration: BoxDecoration(
             color: cardColor,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppTheme.primaryColor.withOpacity(0.25),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
-                color: Colors.grey.withOpacity(0.04),
-                spreadRadius: 4,
+                color: AppTheme.primaryColor.withOpacity(0.08),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -710,10 +715,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           child: IconButton(
             key: _filterKey,
-
-            icon: Icon(Icons.filter_list, color: AppTheme.primaryColor),
+            icon: const Icon(
+              Icons.tune_rounded,
+              color: AppTheme.primaryColor,
+              size: 24,
+            ),
             onPressed: () async {
               final searchText = state.searchController.text.trim();
+
               final filters = await Navigator.push<Map<String, dynamic>>(
                 context,
                 MaterialPageRoute(
@@ -725,12 +734,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               );
+
               if (filters != null && mounted) {
                 if (filters.containsKey('search')) {
                   state.searchController.text = filters['search'];
                 } else {
                   state.searchController.clear();
                 }
+
                 Navigator.push(
                   context,
                   MaterialPageRoute(
@@ -837,6 +848,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildInsightCard(String lessonTitle, String insight) {
+    final theme = Theme.of(context);
+
+    final titleColor = theme.brightness == Brightness.dark
+        ? Colors.white
+        : Colors.black87;
+
+    final insightColor = theme.brightness == Brightness.dark
+        ? Colors.white70
+        : Colors.black87;
+
     return Container(
       margin: const EdgeInsets.only(top: 8),
       padding: const EdgeInsets.all(16),
@@ -859,22 +880,24 @@ class _HomeScreenState extends State<HomeScreen> {
               Expanded(
                 child: Text(
                   'After you have watched ($lessonTitle) did you know ?',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: titleColor,
                   ),
                 ),
               ),
             ],
           ),
+
           const SizedBox(height: 8),
+
           Text(
             insight,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: Colors.black87,
+              color: insightColor,
               height: 1.4,
             ),
           ),
@@ -894,10 +917,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return Container(
         height: 120,
         alignment: Alignment.center,
-        child: Text(
-          'No suggested courses',
-          style: TextStyle(color: Colors.grey),
-        ),
+        child: Text('no_suggested_courses'.tr()),
       );
     }
     return SizedBox(

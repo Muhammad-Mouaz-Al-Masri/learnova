@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:learnova/core/config/api_config.dart';
 import 'package:learnova/core/services/realtime_service.dart';
@@ -1152,14 +1153,22 @@ final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ✅ تحميل إعدادات IP المحفوظة قبل تشغيل التطبيق
+  await EasyLocalization.ensureInitialized();
+
   await ApiConfig.load();
 
-  // ✅ تهيئة خدمة Realtime إذا كان هناك توكن محفوظ
-  // (اختياري: يمكن التهيئة بعد تسجيل الدخول أو OTP)
   await RealtimeService.instance.init();
 
-  runApp(const MyApp());
+  runApp(
+    EasyLocalization(
+      supportedLocales: const [Locale('en'), Locale('ar')],
+      path: 'assets/translations',
+      fallbackLocale: const Locale('en'),
+      startLocale: const Locale('en'),
+      saveLocale: true,
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -1167,12 +1176,13 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ✅ إعداد معالج الإشعارات القادمة من WebSocket
     RealtimeService.instance.onNotification = (data) {
       final title = data is Map
           ? (data['title'] ?? 'Notification')
           : 'Notification';
+
       final body = data is Map ? (data['body'] ?? '') : '';
+
       scaffoldMessengerKey.currentState?.showSnackBar(
         SnackBar(
           content: Text(
@@ -1198,8 +1208,16 @@ class MyApp extends StatelessWidget {
         builder: (context, themeProvider, child) {
           return MaterialApp(
             debugShowCheckedModeBanner: false,
+
             scaffoldMessengerKey: scaffoldMessengerKey,
-            home: const IpConfigScreen(), // ✅ تظهر شاشة الإعداد أولاً
+
+            // EasyLocalization
+            localizationsDelegates: context.localizationDelegates,
+            supportedLocales: context.supportedLocales,
+            locale: context.locale,
+
+            home: const IpConfigScreen(),
+
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeProvider.isDarkMode
